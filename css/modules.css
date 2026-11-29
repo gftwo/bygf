@@ -480,3 +480,15 @@ button.sh-d { cursor: pointer; } .sh-d.l1 { background: #cfe4d8; color: #245f45;
     .ns-seg{flex:none;width:15rem}
     .ns-acts{grid-template-columns:repeat(4,auto);justify-content:start}
 }
+
+/* ---- Tabungan (Keuangan › Tabungan) ---- */
+.tb-sum{text-align:center}.tb-total{font-size:1.9rem;font-weight:800;margin:.2rem 0 .5rem;line-height:1.1}
+.tb-chip{display:inline-block;padding:.2rem .7rem;border-radius:99px;font-size:.7rem;font-weight:700;background:var(--bg-body);border:1px solid var(--border-light);color:var(--text-muted)}
+.tb-top{display:flex;align-items:center;gap:.65rem}.tb-ic{width:2.4rem;height:2.4rem;display:grid;place-items:center;border-radius:.8rem;background:var(--bg-body);border:1px solid var(--border-light);font-size:1.3rem;flex:none}
+.tb-nm{flex:1;min-width:0}.tb-nm b{display:block;overflow-wrap:anywhere}
+.tb-bal{font-size:1.45rem;font-weight:800;margin:.6rem 0 .2rem}
+.tb-hist{margin-left:auto}
+.tb-hl{margin-top:.7rem;border-top:1px solid var(--border-light);display:grid}
+.tb-ent{display:flex;align-items:center;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--border-light)}.tb-ent:last-child{border-bottom:0}
+.tb-ent-d{flex:1;min-width:0}.tb-ent-d b{display:block;font-size:.85rem;overflow-wrap:anywhere}
+.tb-amt{font-weight:800;font-size:.85rem;white-space:nowrap}.tb-amt.in{color:var(--success)}.tb-amt.out{color:var(--danger)}

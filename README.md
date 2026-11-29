@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v11.2.0**
+**Versi saat ini: v11.4.0**
 
 ---
 
@@ -14,7 +14,7 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
 - [Roadmap 5 Bulan ke Depan](#roadmap-5-bulan-ke-depan-desember-2026--april-2027)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -63,6 +63,11 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v11.4.0
+*November 2026 — sub-tab Tabungan (nomor v11.3 dilewati atas permintaan pemilik)*
+- **Keuangan › Tabungan** (`js/modules/savings.js`, modul `savings`): beberapa tabungan dengan nama, ikon, target opsional (bilah progres), saldo awal, **Setor**, **Tarik** (tidak boleh melebihi saldo), dan riwayat yang bisa dihapus per catatan. Saldo dihitung dari jumlah catatan sehingga tidak bisa selisih.
+- **Saldo tabungan berdiri sendiri:** tidak mengubah Cash/Saldo, total saldo, Alokasi, Laporan, widget, maupun badge. Data tersimpan di akun dan ikut backup. Modul arsip `goals` (Target lama) tidak disentuh.
 
 ### v11.2.0
 *November 2026 — notifikasi 3 mode + pengingat Lemari + perbaikan build widget*

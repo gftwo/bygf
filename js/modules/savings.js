@@ -1,0 +1,138 @@
+/* ==========================================================================
+   MODUL TABUNGAN (sub-tab Keuangan › Tabungan)
+   Saldo tabungan berdiri sendiri: TIDAK masuk ke saldo Cash/Saldo, total saldo, Alokasi, Laporan, maupun widget.
+   Data: AppModules 'savings' = { pots: [{ id, name, icon, target, created, entries: [{ id, date, amount, note }] }] }
+   - amount > 0 = setor, amount < 0 = tarik. Saldo selalu dihitung dari jumlah entri (tidak disimpan terpisah → tidak bisa selisih).
+   - Saldo awal dicatat sebagai entri pertama "Saldo awal".
+   ========================================================================== */
+(function () {
+    'use strict';
+    const KEY = 'savings', VIEW = 'tb-tabungan', ICONS = ['🐷', '💰', '🏦', '🎯', '💻', '📱', '✈️', '🎓', '🏠', '🛟', '🎁', '💍'];
+    const { esc, uid, today, fmtRp, fmtDate, parseRp, byId } = Mx;
+    const arr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+    const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+    const D = () => AppModules.get(KEY), save = () => AppModules.changed(KEY);
+    const root = () => document.getElementById('view-' + VIEW);
+    const balance = p => p.entries.reduce((s, e) => s + e.amount, 0);
+    const total = () => D().pots.reduce((s, p) => s + balance(p), 0);
+    const ui = { open: new Set() };
+
+    function normalize(raw) {
+        const seen = new Set();
+        const pots = arr(raw && raw.pots).filter(p => p && typeof p === 'object' && p.id && p.name && !seen.has(String(p.id)) && seen.add(String(p.id))).map(p => {
+            const ids = new Set();
+            return {
+                id: String(p.id), name: String(p.name).slice(0, 40), icon: ICONS.includes(p.icon) ? p.icon : ICONS[0],
+                target: Math.max(0, Math.round(Number(p.target) || 0)), created: isDate(p.created) ? p.created : today(),
+                entries: arr(p.entries).filter(e => e && Number.isFinite(Number(e.amount)) && Math.round(Number(e.amount)) !== 0 && isDate(e.date))
+                    .map(e => ({ id: String(e.id || uid()), date: e.date, amount: Math.round(Number(e.amount)), note: String(e.note || '').slice(0, 80) }))
+                    .filter(e => !ids.has(e.id) && ids.add(e.id))
+            };
+        });
+        return { pots };
+    }
+    function validate(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return ['format data tidak valid'];
+        const e = []; if (raw.pots != null && typeof raw.pots !== 'object') e.push('daftar tabungan tidak valid');
+        arr(raw.pots).forEach((p, i) => { if (!p || typeof p !== 'object' || !p.name) e.push(`tabungan #${i + 1} tidak punya nama`); });
+        return e.slice(0, 5);
+    }
+
+    // ---------- tampilan ----------
+    function potHTML(p) {
+        const bal = balance(p), open = ui.open.has(p.id), pct = p.target ? Math.max(0, Math.min(100, Math.round(bal / p.target * 100))) : 0;
+        const hist = p.entries.slice().sort((a, b) => b.date.localeCompare(a.date) || 0).slice(0, 60).map(e => `<div class="tb-ent"><div class="tb-ent-d"><b>${esc(e.note || (e.amount > 0 ? 'Setor' : 'Tarik'))}</b><span class="mx-muted mx-xs">${fmtDate(e.date)}</span></div><span class="tb-amt ${e.amount > 0 ? 'in' : 'out'}">${e.amount > 0 ? '+' : '−'}${fmtRp(Math.abs(e.amount))}</span><button type="button" class="mx-icon" data-act="delent" data-id="${esc(p.id)}" data-eid="${esc(e.id)}" aria-label="Hapus catatan">🗑</button></div>`).join('');
+        return `<div class="mx-card tb-pot"><div class="tb-top"><span class="tb-ic" aria-hidden="true">${p.icon}</span><div class="tb-nm"><b>${esc(p.name)}</b>${p.target ? `<span class="mx-muted mx-xs">Target ${fmtRp(p.target)} · ${pct}%</span>` : ''}</div><button type="button" class="mx-icon" data-act="editpot" data-id="${esc(p.id)}" aria-label="Ubah ${esc(p.name)}">✎</button></div>
+        <div class="tb-bal">${fmtRp(bal)}</div>${p.target ? `<div class="mx-progress"><div style="width:${pct}%"></div></div>` : ''}
+        <div class="mx-row"><button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="setor" data-id="${esc(p.id)}">+ Setor</button><button type="button" class="mx-btn mx-btn-sm" data-act="tarik" data-id="${esc(p.id)}"${bal > 0 ? '' : ' disabled'}>− Tarik</button><button type="button" class="mx-btn mx-btn-sm tb-hist" data-act="hist" data-id="${esc(p.id)}" aria-expanded="${open}">Riwayat (${p.entries.length}) ${open ? '▴' : '▾'}</button></div>
+        ${open ? `<div class="tb-hl">${hist || '<p class="mx-muted mx-xs">Belum ada catatan.</p>'}</div>` : ''}</div>`;
+    }
+    function render() {
+        const r = root(); if (!r) return; const S = D();
+        r.innerHTML = `<div class="mx-head"><div><h2>🐷 Tabungan</h2></div><button type="button" class="mx-btn mx-btn-primary" data-act="addpot">+ Tabungan</button></div>
+        <div class="mx-card tb-sum"><span class="mx-muted mx-xs">Total tabungan</span><div class="tb-total">${fmtRp(total())}</div><span class="tb-chip">Tidak dihitung di total saldo</span></div>
+        ${S.pots.length ? S.pots.map(potHTML).join('') : `<div class="mx-card">${Mx.empty('🐷', 'Belum ada tabungan', 'Ketuk + Tabungan untuk membuat yang pertama.')}</div>`}`;
+    }
+
+    // ---------- form ----------
+    const moneyIn = (id, name, val, ph) => `<input id="${id}" name="${name}" class="mx-input" inputmode="numeric" autocomplete="off" placeholder="${ph || '0'}" value="${val ? Number(val).toLocaleString('id-ID') : ''}">`;
+    const wireMoney = f => f.querySelectorAll('input[inputmode="numeric"]').forEach(i => i.addEventListener('input', () => { const v = i.value.replace(/\D/g, ''); i.value = v ? parseInt(v, 10).toLocaleString('id-ID') : ''; }));
+    function potForm(p) {
+        const isNew = !p, ic = p ? p.icon : ICONS[0];
+        Mx.modal({
+            title: isNew ? 'Tabungan baru' : 'Ubah tabungan', size: 400,
+            body: `<form novalidate><div class="mx-field"><label for="tbName">Nama</label><input id="tbName" name="name" class="mx-input" maxlength="40" value="${esc(p ? p.name : '')}" placeholder="mis. Dana darurat"></div>
+            <div class="mx-field"><label>Ikon</label><div class="mx-chips" data-icons>${ICONS.map(i => `<button type="button" class="mx-chip${i === ic ? ' on' : ''}" data-icon="${i}" aria-pressed="${i === ic}">${i}</button>`).join('')}</div></div>
+            ${isNew ? `<div class="mx-field"><label for="tbInit">Saldo awal (opsional)</label>${moneyIn('tbInit', 'init', 0)}</div>` : ''}
+            <div class="mx-field"><label for="tbTarget">Target (opsional)</label>${moneyIn('tbTarget', 'target', p ? p.target : 0)}</div>
+            <p class="mx-err" data-err hidden></p>
+            <div class="mx-foot">${isNew ? '' : '<button type="button" class="mx-btn mx-btn-danger" data-del>Hapus</button>'}<button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">Simpan</button></div></form>`,
+            onMount: api => {
+                const f = api.body.querySelector('form'), err = f.querySelector('[data-err]'); let icon = ic; wireMoney(f);
+                f.querySelector('[data-mx-cancel]').addEventListener('click', api.close);
+                f.querySelector('[data-icons]').addEventListener('click', e => { const b = e.target.closest('[data-icon]'); if (!b) return; icon = b.dataset.icon; f.querySelectorAll('[data-icon]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+                const del = f.querySelector('[data-del]');
+                if (del) del.addEventListener('click', async () => {
+                    if (!(await Mx.confirm(`Hapus tabungan "${p.name}" beserta ${p.entries.length} catatannya? Saldo ${fmtRp(balance(p))} ikut hilang.`))) return;
+                    D().pots = D().pots.filter(x => x.id !== p.id); ui.open.delete(p.id); save(); api.close(); render(); Mx.toast('Tabungan dihapus');
+                });
+                f.addEventListener('submit', e => {
+                    e.preventDefault(); const name = f.elements.name.value.trim(), target = parseRp(f.elements.target.value);
+                    if (!name) { err.textContent = 'Nama wajib diisi'; err.hidden = false; return; }
+                    if (isNew) {
+                        const init = parseRp(f.elements.init.value), np = { id: uid(), name, icon, target, created: today(), entries: [] };
+                        if (init > 0) np.entries.push({ id: uid(), date: today(), amount: init, note: 'Saldo awal' });
+                        D().pots.push(np);
+                    } else { const q = byId(D().pots, p.id); if (!q) return api.close(); q.name = name; q.icon = icon; q.target = target; }
+                    save(); api.close(); render(); Mx.toast('Tabungan disimpan');
+                });
+                setTimeout(() => f.elements.name.focus(), 30);
+            }
+        });
+    }
+    function moveForm(p, dir) {   // dir: 1 = setor, -1 = tarik
+        Mx.modal({
+            title: `${dir > 0 ? 'Setor ke' : 'Tarik dari'} ${p.name}`, size: 380,
+            body: `<form novalidate><div class="mx-field"><label for="tbAmt">Jumlah</label>${moneyIn('tbAmt', 'amt', 0)}</div>
+            <div class="mx-two"><div class="mx-field"><label for="tbDate">Tanggal</label><input id="tbDate" name="date" type="date" class="mx-input" max="${today()}" value="${today()}"></div>
+            <div class="mx-field"><label for="tbNote">Catatan</label><input id="tbNote" name="note" class="mx-input" maxlength="80" placeholder="opsional"></div></div>
+            ${dir < 0 ? `<p class="mx-muted mx-xs">Saldo tersedia ${fmtRp(balance(p))}</p>` : ''}<p class="mx-err" data-err hidden></p>
+            <div class="mx-foot"><button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">${dir > 0 ? 'Setor' : 'Tarik'}</button></div></form>`,
+            onMount: api => {
+                const f = api.body.querySelector('form'), err = f.querySelector('[data-err]'); wireMoney(f);
+                f.querySelector('[data-mx-cancel]').addEventListener('click', api.close);
+                f.addEventListener('submit', e => {
+                    e.preventDefault(); const amt = parseRp(f.elements.amt.value), date = f.elements.date.value, q = byId(D().pots, p.id), fail = m => { err.textContent = m; err.hidden = false; };
+                    if (!q) return api.close(); if (amt <= 0) return fail('Isi jumlah lebih dari 0'); if (!isDate(date)) return fail('Tanggal tidak valid');
+                    if (dir < 0 && amt > balance(q)) return fail('Melebihi saldo tabungan');
+                    q.entries.push({ id: uid(), date, amount: dir * amt, note: f.elements.note.value.trim().slice(0, 80) });
+                    save(); api.close(); render(); Mx.toast(dir > 0 ? 'Setoran dicatat' : 'Penarikan dicatat');
+                });
+                setTimeout(() => f.elements.amt.focus(), 30);
+            }
+        });
+    }
+
+    const acts = {
+        addpot: () => potForm(null),
+        editpot: el => { const p = byId(D().pots, el.dataset.id); if (p) potForm(p); },
+        setor: el => { const p = byId(D().pots, el.dataset.id); if (p) moveForm(p, 1); },
+        tarik: el => { const p = byId(D().pots, el.dataset.id); if (p) moveForm(p, -1); },
+        hist: el => { const id = el.dataset.id; if (ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); render(); },
+        delent: async el => {
+            const p = byId(D().pots, el.dataset.id); if (!p) return; const e = p.entries.find(x => x.id === el.dataset.eid); if (!e) return;
+            if (balance(p) - e.amount < 0) return Mx.toast('Tidak bisa dihapus: saldo akan minus. Hapus catatan penarikan dulu.', 'error');
+            if (!(await Mx.confirm(`Hapus catatan ${e.amount > 0 ? 'setor' : 'tarik'} ${fmtRp(Math.abs(e.amount))}?`))) return;
+            p.entries = p.entries.filter(x => x.id !== e.id); save(); render();
+        }
+    };
+
+    AppModules.register(KEY, {
+        label: 'Tabungan', views: [VIEW], normalize, validate,
+        init() { const r = root(); if (r) Mx.delegate(r, acts); },
+        show() { render(); },
+        refresh() { const r = root(); if (r && r.classList.contains('active') && !(document.activeElement && r.contains(document.activeElement))) render(); },
+        isBusy() { return !!document.querySelector('.mx-overlay'); },
+        summary: () => ({ total: total(), count: D().pots.length })
+    });
+})();

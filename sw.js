@@ -1,7 +1,7 @@
 /* BYgf — Service worker: membuat aplikasi bisa dibuka offline (hanya cache aset; TANPA notifikasi push).
    Strategi: file aplikasi = jaringan dulu (selalu dapat versi terbaru saat online), cache sebagai cadangan offline.
    Data pengguna tidak disimpan di sini — tetap di localStorage + Firebase. Naikkan VERSION saat merilis agar cache lama dibersihkan. */
-const VERSION = 'bygf-v11.2.0';
+const VERSION = 'bygf-v11.4.0';
 const PRECACHE = [
  "./",
  "css/auth.css",
@@ -53,6 +53,7 @@ const PRECACHE = [
  "js/modules/core.js",
  "js/modules/daily.js",
  "js/modules/goals.js",
+ "js/modules/savings.js",
  "js/modules/fun.js",
  "js/modules/home.js",
  "js/modules/journal.js",

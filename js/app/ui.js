@@ -608,7 +608,8 @@ App.UI = {
             { id: 'input', icon: '✍️', label: 'Input' },
             { id: 'history', icon: '🕰️', label: 'Riwayat' },
             { id: 'planning', icon: '🗂️', label: 'Kelola' },
-            { id: 'alokasi', icon: '🎯', label: 'Alokasi' }
+            { id: 'alokasi', icon: '🎯', label: 'Alokasi' },
+            { id: 'tb-tabungan', icon: '🐷', label: 'Tabungan' }
         ]},
         kuliah: { subs: [{ id: 'kuliah', icon: '🎓', label: 'Kuliah' }, { id: 'ck-home', icon: '📓', label: 'Catatan' }] },
         daily: { subs: [{ id: 'daily-home', icon: '🗓️', label: 'Tugas' }, { id: 'daily-kalender', icon: '📅', label: 'Kalender' }] },

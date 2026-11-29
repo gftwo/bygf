@@ -24,6 +24,10 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v11.4.0', date: 'November 2026', items: [
+            'Sub-tab baru Keuangan › Tabungan: beberapa tabungan (nama, ikon, target opsional), setor, tarik, dan riwayat',
+            'Saldo tabungan berdiri sendiri — tidak masuk ke Cash, Saldo, total saldo, Alokasi, Laporan, maupun widget'
+        ] },
         { version: 'v11.2.0', date: 'November 2026', items: [
             'Notifikasi: tiap jenis punya 3 mode — Mati, Biasa (bisa digeser), Stay (tidak bisa digeser, hilang otomatis saat urusannya selesai: tugas dicentang, absen/outfit/transaksi dicatat, dst.)',
             'Setelan Notifikasi dirapikan jadi kartu sendiri per kategori; semua notifikasi (termasuk popup di dalam aplikasi) bisa diatur dari sini',
