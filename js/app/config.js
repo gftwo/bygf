@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.1.0', date: 'November 2026', items: [
+            'Wrapped: pilih periode sendiri (bulan apa saja, tahun, atau Semua waktu), lalu tekan Putar; kilas balik tampil sebagai popup beranimasi dengan perpindahan kartu, angka berhitung naik, jeda/lanjut, geser, dan simpan gambar',
+            'Plan Outfit kini berupa kalender bulanan: tanggal yang punya rencana menampilkan paduan pakaiannya; ketuk tanggal untuk melihat, menambah, atau mengubah rencana',
+            'Beranda: kartu "Outfit hari ini" muncul bila ada Plan Outfit hari ini, lengkap dengan tombol Pakai sekarang',
+            'Setelan › Notifikasi: pengingat baru "Outfit dari Plan hari ini" (Mati / Biasa / Stay, jam bisa diatur, bawaan 07:00); hilang saat outfit dicatat'
+        ] },
         { version: 'v12.0.0', date: 'November 2026', items: [
             'Wrapped (Laporan › Wrapped): kilas balik bulanan atau tahunan dari Keuangan, Tugas, Kuliah, Makan, Lemari, Sholat, Jurnal, dan Tabungan dalam kartu geser; tiap kartu bisa disimpan sebagai gambar PNG',
             'Lemari › Plan Outfit: rencanakan pakaian untuk hari tertentu, sekali saja di satu tanggal atau berulang mingguan; ketuk "Pakai sekarang" untuk mencatatnya ke Pakaian Hari Ini',

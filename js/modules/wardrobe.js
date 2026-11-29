@@ -478,22 +478,43 @@
         return true;
     }
     const thumbs = ids => `<div class="lm-outfit">${ids.map(id => `<span class="lm-th" title="${esc(itemById(id).name)}">${thumb(itemById(id))}</span>`).join('')}</div>`;
+    const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const pc = { m: today().slice(0, 7), d: today() };   // kalender Plan Outfit: bulan yang dilihat + tanggal terpilih
+    const p2 = n => String(n).padStart(2, '0');
+    const monthShift = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
+    const dayIds = d => { const out = []; plansFor(d).forEach(q => planIds(q).forEach(id => { if (!out.includes(id)) out.push(id); })); return out; };
+    function planCell(d, t) {
+        const ids = dayIds(d), n = Number(d.slice(8)), names = ids.map(id => itemById(id).name).join(' + ');
+        const cls = `pl-c${ids.length ? ' has' : ''}${d === t ? ' now' : ''}${d === pc.d ? ' sel' : ''}${d < t ? ' past' : ''}`;
+        const body = ids.length
+            ? `<span class="pl-mini n${Math.min(ids.length, 4)}">${ids.slice(0, 4).map(id => `<span>${thumb(itemById(id))}</span>`).join('')}</span>${ids.length > 4 ? `<i class="pl-more">+${ids.length - 4}</i>` : ''}<b class="pl-n">${n}</b>`
+            : `<b class="pl-num">${n}</b>`;
+        return `<button type="button" class="${cls}" data-act="pday" data-d="${d}" aria-pressed="${d === pc.d}" aria-label="${esc(fmtDay(d) + (ids.length ? ', rencana: ' + names : ', belum ada rencana'))}">${body}</button>`;
+    }
+    function planDetail(d, t, todayLog) {
+        const list = plansFor(d), past = d < t;
+        const blocks = list.map(q => { const ids = planIds(q), done = d === t && ids.length && ids.every(id => todayLog.includes(id));
+            return `<div class="pl-pl">${thumbs(ids)}<div class="mx-muted mx-xs">${q.name ? `<b>${esc(q.name)}</b> · ` : ''}${ids.map(id => esc(itemById(id).name)).join(' + ')}<br>${esc(planLabel(q))}</div>
+            <div class="mx-row">${d === t ? `<button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="plwear" data-id="${esc(q.id)}"${done ? ' disabled' : ''}>${done ? '✓ Sudah dicatat' : '👚 Pakai sekarang'}</button>` : ''}${q.mode === 'weekly' && !past ? `<button type="button" class="mx-btn mx-btn-sm" data-act="plskip" data-id="${esc(q.id)}" data-d="${d}">${d === t ? 'Lewati hari ini' : 'Lewati tanggal ini'}</button>` : ''}<button type="button" class="mx-btn mx-btn-sm" data-act="pledit" data-id="${esc(q.id)}">✎ Ubah</button></div></div>`; }).join('');
+        const add = past ? '' : `<div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="plfor" data-d="${d}">+ Rencana${list.length ? ' lain' : ''}</button></div>`;
+        const empty = list.length ? '' : `<p class="mx-muted mx-xs">${past ? 'Tidak ada rencana di tanggal ini.' : 'Belum ada rencana di tanggal ini.'}</p>`;
+        return `<div class="pl-detail"><div class="pl-dh"><b>${dayLabel(d, t)}</b><span class="mx-muted mx-xs">${fmtDay(d)}</span></div>${blocks}${empty}${add}</div>`;
+    }
     function renderPlan() {
         const r = root('lm-plan'), S = D(), t = today(), todayLog = S.log[t] ? S.log[t].items : [];
-        const days = Array.from({ length: 7 }, (_, i) => addDays(t, i)).map(d => {
-            const list = plansFor(d);
-            const body = list.length ? list.map(q => { const ids = planIds(q), done = d === t && ids.length && ids.every(id => todayLog.includes(id));
-                return `<div class="pl-pl">${thumbs(ids)}<div class="mx-muted mx-xs">${q.name ? `<b>${esc(q.name)}</b> · ` : ''}${ids.map(id => esc(itemById(id).name)).join(' + ')}</div>
-                <div class="mx-row">${d === t ? `<button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="plwear" data-id="${esc(q.id)}"${done ? ' disabled' : ''}>${done ? '✓ Sudah dicatat' : '👚 Pakai sekarang'}</button>` : ''}${q.mode === 'weekly' ? `<button type="button" class="mx-btn mx-btn-sm" data-act="plskip" data-id="${esc(q.id)}" data-d="${d}">Lewati hari ini</button>` : ''}<button type="button" class="mx-btn mx-btn-sm" data-act="pledit" data-id="${esc(q.id)}">✎ Ubah</button></div></div>`; }).join('')
-                : `<div class="pl-pl"><span class="mx-muted mx-xs">Belum ada rencana</span><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="plfor" data-d="${d}">+ Rencana</button></div></div>`;
-            return `<div class="pl-day${d === t ? ' now' : ''}"><div class="pl-dh"><b>${dayLabel(d, t)}</b>${d === t || d === addDays(t, 1) ? `<span class="mx-muted mx-xs">${fmtDay(d)}</span>` : ''}</div>${body}</div>`;
-        }).join('');
+        const [y, m] = pc.m.split('-').map(Number), lead = new Date(y, m - 1, 1).getDay(), dim = new Date(y, m, 0).getDate();
+        if (!pc.d.startsWith(pc.m + '-')) pc.d = t.startsWith(pc.m + '-') ? t : pc.m + '-01';
+        const cells = Array.from({ length: lead }, () => '<span class="pl-c pl-pad" aria-hidden="true"></span>').join('') + Array.from({ length: dim }, (_, i) => planCell(`${pc.m}-${p2(i + 1)}`, t)).join('');
+        const here = pc.m === t.slice(0, 7) && pc.d === t;
         const all = S.plans.slice().sort((a, b) => (a.mode === b.mode ? 0 : a.mode === 'weekly' ? -1 : 1) || (a.date || '').localeCompare(b.date || ''));
         const list = all.map(q => { const ids = planIds(q), past = q.mode === 'once' && q.date < t;
             return `<div class="lm-row"><div class="lm-grow">${thumbs(ids)}<b>${esc(q.name || ids.map(id => itemById(id).name).join(' + '))}</b><span class="mx-muted mx-xs">${planLabel(q)}${past ? ' · sudah lewat' : ''}</span></div><button type="button" class="mx-btn mx-btn-sm" data-act="pledit" data-id="${esc(q.id)}" aria-label="Ubah rencana">✎</button><button type="button" class="mx-btn mx-btn-sm mx-btn-danger" data-act="pldel" data-id="${esc(q.id)}" aria-label="Hapus rencana">🗑</button></div>`; }).join('');
         r.innerHTML = `<div class="mx-head"><div><h2>🗓️ Plan Outfit</h2></div><button type="button" class="mx-btn mx-btn-primary" data-act="plnew"${S.items.length ? '' : ' disabled'}>+ Rencana</button></div>
         ${S.items.length ? '' : `<div class="mx-card">${Mx.empty('👗', 'Lemari masih kosong', 'Tambah barang dulu di Cek Lemari.')}</div>`}
-        ${S.items.length ? `<div class="mx-card"><h3>7 hari ke depan</h3>${days}</div>` : ''}
+        ${S.items.length ? `<div class="mx-card pl-cal"><div class="pl-nav"><button type="button" class="mx-btn mx-btn-sm" data-act="plmon" data-n="-1" aria-label="Bulan sebelumnya">‹</button><b class="pl-title">${MONTHS_ID[m - 1]} ${y}</b><button type="button" class="mx-btn mx-btn-sm" data-act="plmon" data-n="1" aria-label="Bulan berikutnya">›</button>${here ? '' : '<button type="button" class="mx-btn mx-btn-sm" data-act="pltoday">Hari ini</button>'}</div>
+            <div class="pl-grid" role="group" aria-label="Kalender rencana outfit ${MONTHS_ID[m - 1]} ${y}">${DOW.map(n => `<span class="pl-dow">${n}</span>`).join('')}${cells}</div>
+            <p class="mx-muted mx-xs">Tanggal yang sudah punya rencana menampilkan paduan pakaiannya. Ketuk tanggal untuk melihat atau menambah rencana.</p></div>
+        <div class="mx-card">${planDetail(pc.d, t, todayLog)}</div>` : ''}
         ${all.length ? `<div class="mx-card"><h3>Semua rencana (${all.length})</h3>${list}</div>` : ''}`;
     }
     function openPlanForm(q, presetDate) {
@@ -540,7 +561,7 @@
                     if (isNew && D().plans.length >= MAX_PLANS) return fail(`Maksimal ${MAX_PLANS} rencana.`);
                     const rec = { id: q ? q.id : 'p' + uid(), name: f.elements.name.value.trim().slice(0, 40), items: [...sel], mode, date: mode === 'once' ? date : '', days: mode === 'weekly' ? [...days].sort() : [], from: mode === 'weekly' ? from : t, skip: q && mode === q.mode ? q.skip : [], created: q ? q.created : new Date().toISOString() };
                     const S2 = D(); if (q) S2.plans = S2.plans.map(x => x.id === q.id ? rec : x); else S2.plans.push(rec);
-                    save(); api.close(); rerender(); Mx.toast('Rencana disimpan');
+                    if (mode === 'once') { pc.m = date.slice(0, 7); pc.d = date; } save(); api.close(); rerender(); Mx.toast('Rencana disimpan');
                 });
                 paint();
             }
@@ -567,7 +588,10 @@
             if (!(await Mx.confirm(`Hapus outfit "${f.name}"?`))) return;
             S.outfits = S.outfits.filter(x => x.id !== f.id); save(); renderPadu();
         },
-        plnew: () => openPlanForm(null),
+        pday: el => { if (!isoOk(el.dataset.d)) return; pc.d = el.dataset.d; rerender(); },
+        plmon: el => { pc.m = monthShift(pc.m, Number(el.dataset.n) || 0); rerender(); },
+        pltoday: () => { pc.m = today().slice(0, 7); pc.d = today(); rerender(); },
+        plnew: () => openPlanForm(null, pc.d >= today() ? pc.d : today()),
         plfor: el => openPlanForm(null, el.dataset.d),
         pledit: el => { const q = byId(D().plans, el.dataset.id); if (q) openPlanForm(q); },
         pldel: async el => { const q = byId(D().plans, el.dataset.id); if (!q || !(await Mx.confirm('Hapus rencana ini?'))) return; D().plans = D().plans.filter(x => x.id !== q.id); save(); rerender(); },
@@ -643,6 +667,12 @@
         isBusy() { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('.mx-modal')); },
         // dipakai uji & modul lain
         washCount: () => D().items.filter(needsWash).length,
-        planFor: d => planNames(d)
+        planFor: d => planNames(d),
+        planToday() {   // dipakai kartu dashboard: outfit yang direncanakan hari ini (null bila tidak ada)
+            const t = today(), ids = dayIds(t); if (!ids.length) return null;
+            const log = D().log[t];
+            return { date: t, names: ids.map(id => itemById(id).name), html: thumbs(ids), done: !!log && ids.every(id => log.items.includes(id)) };
+        },
+        wearPlan() { const ids = dayIds(today()); if (!wearIds(ids)) return false; save(); rerender(); return true; }
     });
 })();

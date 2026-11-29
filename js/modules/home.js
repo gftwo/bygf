@@ -57,6 +57,9 @@
             ? `<div class="hm-journal"><span class="hm-emoji">${entry.rating ? RATE[entry.rating] : '📝'}</span><div><b>${entry.rating ? 'Rating ' + entry.rating + '/5' : 'Jurnal terisi'}</b><small>${esc((entry.good || entry.problem || entry.note || entry.lesson || '').slice(0, 90))}</small></div></div>`
             : `<p class="mx-muted">Belum diisi. Ceritakan suasana harimu — hanya butuh satu menit.</p><button type="button" class="mx-btn mx-btn-primary" data-go="notes" data-sub="jr-today">Isi jurnal hari ini</button>`;
 
+        const wd = api('wardrobe'), op = wd && wd.planToday ? wd.planToday() : null;   // outfit yang direncanakan hari ini (Plan Outfit)
+        const outfitCard = op ? card('hm-outfit', '👗 Outfit hari ini', `<div class="hm-outfit">${op.html}<div class="hm-main"><b>${esc(op.names.join(' + '))}</b><small>${op.done ? '✓ Sudah dicatat di Pakaian Hari Ini' : 'Sesuai Plan Outfit-mu'}</small></div></div>${op.done ? '' : '<button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-fn="wearplan">👚 Pakai sekarang</button>'}`, more('lemari', 'lm-plan', 'Plan')) : '';
+
         const F = window.BYFun, fun = F ? (() => {
             const days = F.activityDays(), st = F.streak(days), sc = F.todayScore(), mood = F.MOODS[Math.min(4, sc.score)], stg = F.stage(days.size), nx = [[3, 'Anak Bybi'], [14, 'Bybi Remaja'], [45, 'Bybi Dewasa'], [120, 'Bybi Legenda']].find(x => x[0] > days.size);
             const badges = F.badgeList(), got = badges.filter(b => b.ok).length, tb = F.throwback();
@@ -72,6 +75,7 @@
         <div class="hm-quick" role="group" aria-label="Aksi cepat"><button type="button" class="mx-btn" data-go="keuangan" data-sub="input">💸 Catat transaksi</button><button type="button" class="mx-btn" data-go="daily" data-sub="daily-home">✅ Tugas</button><button type="button" class="mx-btn" data-go="kuliah" data-sub="ck-catat">✍️ Catat kuliah</button><button type="button" class="mx-btn" data-go="notes" data-sub="jr-today">📔 Jurnal</button><button type="button" class="mx-btn" data-fn="spin">🎲 Makan apa?</button></div>
         ${fun.bybi}
         <div class="hm-grid">
+        ${outfitCard}
         ${card('hm-fin', '💰 Keuangan', `<div class="hm-bal">${esc(bal || '—')}</div><small class="mx-muted">Saldo bersih</small><div class="hm-two"><div><span class="hm-in">⬆ ${esc(Mx.fmtRp(fin.in))}</span><small>masuk bulan ini</small></div><div><span class="hm-out">⬇ ${esc(Mx.fmtRp(fin.out))}</span><small>keluar bulan ini</small></div></div>`, more('keuangan', 'input', 'Buka'))}
         ${card('hm-jr', '📔 Jurnal hari ini', jr)}
         ${card('hm-kuliah', '🎓 Kuliah hari ini', kuliahBody, more('kuliah', 'kuliah', 'Jadwal'))}
@@ -88,7 +92,9 @@
             const r = root(); if (!r) return; let taps = 0;
             r.addEventListener('click', e => {
                 const b = e.target.closest('[data-go]'); if (b) { go(b.dataset.go, b.dataset.sub); return; }
-                const f = e.target.closest('[data-fn]'); if (!f || !window.BYFun) return;
+                const f = e.target.closest('[data-fn]'); if (!f) return;
+                if (f.dataset.fn === 'wearplan') { const w = api('wardrobe'); if (w && w.wearPlan && w.wearPlan()) { Mx.toast('Dicatat ke Pakaian Hari Ini'); render(); } else Mx.toast('Pakaian rencana sudah tidak ada', 'error'); return; }
+                if (!window.BYFun) return;
                 if (f.dataset.fn === 'spin') BYFun.spinFood();
                 else if (f.dataset.fn === 'open-journal') { const j = mod('journal'); if (j && j.openDate) j.openDate(f.dataset.date); else go('notes', 'jr-today'); }
                 else if (f.dataset.fn === 'tap') {

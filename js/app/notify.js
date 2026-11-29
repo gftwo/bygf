@@ -25,6 +25,7 @@ const DEFAULTS = {
     kuliah: { mode: 'normal', minutes: 30 },        // sebelum kuliah mulai
     absen: { mode: 'normal' },                      // setelah kuliah selesai bila belum dicatat
     outfit: { mode: 'normal', time: '18:00' },      // isi Pakaian Hari Ini (Lemari)
+    outfitPlan: { mode: 'normal', time: '07:00' },  // outfit hari ini yang sudah direncanakan di Plan Outfit
     sholat: { mode: 'normal' },                     // 30 menit setelah waktu sholat bila belum dicatat
     popupTugas: { mode: 'normal' },                 // popup tugas hari ini saat aplikasi dibuka
     popupBackup: { mode: 'normal' }                 // popup pengingat jurnal & backup
@@ -150,9 +151,13 @@ function build(data, prefsIn, now) {
         }
     }
 
-    // 7c) Lemari: isi "Pakaian Hari Ini". Dilewati/dihapus bila outfit hari itu sudah dicatat.
+    // 7c) Lemari: outfit yang sudah direncanakan (Plan Outfit) → pagi hari. Dilewati/dihapus bila outfit hari itu sudah dicatat.
+    if (on('outfitPlan') && data.wardrobe && data.wardrobe.planFor) {
+        for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (i === 0 && data.wardrobe.todayN > 0) continue; const pn = data.wardrobe.planFor(d); if (pn.length) push('outfitPlan', 'fitp:' + d, '👗 Outfit hari ini sudah direncanakan', pn.join(' + '), at(d, P.outfitPlan.time), { g: 'lemari', sub: 'lm-plan' }); }
+    }
+    // 7d) Lemari: isi "Pakaian Hari Ini". Dilewati/dihapus bila outfit hari itu sudah dicatat (dan bila hari itu sudah ada plan + pengingat plan aktif).
     if (on('outfit') && data.wardrobe && data.wardrobe.count > 0) {
-        for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (i === 0 && data.wardrobe.todayN > 0) continue; const pn = data.wardrobe.planFor ? data.wardrobe.planFor(d) : []; push('outfit', 'fit:' + d, pn.length ? '👗 Rencana outfit hari ini' : '👗 Pakai apa hari ini?', pn.length ? pn.join(' + ') : 'Catat outfit hari ini di Lemari', at(d, P.outfit.time), { g: 'lemari', sub: 'lm-hari' }); }
+        for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (i === 0 && data.wardrobe.todayN > 0) continue; const pn = data.wardrobe.planFor ? data.wardrobe.planFor(d) : []; if (pn.length && on('outfitPlan')) continue; push('outfit', 'fit:' + d, pn.length ? '👗 Rencana outfit hari ini' : '👗 Pakai apa hari ini?', pn.length ? pn.join(' + ') : 'Catat outfit hari ini di Lemari', at(d, P.outfit.time), { g: 'lemari', sub: 'lm-hari' }); }
     }
 
     // 8) Laporan mingguan (tidak punya kondisi "selesai": Stay hilang saat diketuk)
@@ -263,7 +268,9 @@ App.Notify = {
             row('kuliahTugas', '🎓', 'Deadline tugas kuliah', 'H-2, H-1, 2 jam · hilang saat selesai') +
             row('kuliah', '⏳', 'Sebelum kuliah mulai', '', `<label class="ns-f"><input type="number" class="ns-in ns-num" min="5" max="180" data-nt="kuliah.minutes" value="${P.kuliah.minutes}"${dis('kuliah')} aria-label="Menit sebelum kuliah"> menit sebelumnya</label>`) +
             row('absen', '✍️', 'Catat absen', 'Saat kuliah selesai · hilang saat absen dicatat'))}
-        ${sec('👗', 'Lemari', row('outfit', '👗', 'Isi outfit hari ini', 'Hilang saat Pakaian Hari Ini dicatat', tm('outfit', 'time')))}
+        ${sec('👗', 'Lemari',
+            row('outfitPlan', '🗓️', 'Outfit dari Plan hari ini', 'Muncul pagi bila ada plan · hilang saat outfit dicatat', tm('outfitPlan', 'time')) +
+            row('outfit', '👗', 'Isi outfit hari ini', 'Hilang saat Pakaian Hari Ini dicatat', tm('outfit', 'time')))}
         ${sec('🕌', 'Sholat', row('sholat', '🕌', 'Sudah sholat?', '30 menit setelah waktu masuk · hilang saat dicentang'))}
         ${sec('📱', 'Di dalam aplikasi',
             row('popupTugas', '📋', 'Popup tugas hari ini', 'Muncul saat aplikasi dibuka', '', true) +

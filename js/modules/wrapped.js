@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MODUL WRAPPED (Laporan › Wrapped) — kilas balik bulanan / tahunan dari semua fitur.
+   MODUL WRAPPED (Laporan › Wrapped) — kilas balik bulan pilihan / tahunan / semua waktu dari semua fitur, diputar sebagai popup story beranimasi.
    Hanya MEMBACA data (tidak menyimpan apa pun) dan dihitung di perangkat. Brankas tidak pernah dibaca.
    Sumber: transaksi (Keuangan), Daily, Kuliah, Makan, Lemari, Sholat, Jurnal, Notes, Tabungan.
    build(data, period, todayISO) → slide [{ id, icon, kicker, title, big, sub, rows:[[label, nilai]], c:[warna1, warna2], hl:[label, nilai] }]
@@ -30,10 +30,20 @@
     }
 
     // ---------- periode ----------
-    function range(p) {
+    function range(p, first, t0) {
+        if (p.type === 'all') return { f: first || t0, t: t0, label: 'Sepanjang Waktu', prev: { f: '0000-00-00', t: '0000-00-00' }, word: 'sepanjang waktu' };
         if (p.type === 'year') return { f: `${p.y}-01-01`, t: `${p.y}-12-31`, label: String(p.y), prev: { f: `${p.y - 1}-01-01`, t: `${p.y - 1}-12-31` }, word: 'tahun ini' };
         const last = new Date(p.y, p.m + 1, 0).getDate(), py = p.m === 0 ? p.y - 1 : p.y, pm = p.m === 0 ? 11 : p.m - 1, plast = new Date(py, pm + 1, 0).getDate();
         return { f: `${p.y}-${pad(p.m + 1)}-01`, t: `${p.y}-${pad(p.m + 1)}-${pad(last)}`, label: `${MONTHS[p.m]} ${p.y}`, prev: { f: `${py}-${pad(pm + 1)}-01`, t: `${py}-${pad(pm + 1)}-${pad(plast)}` }, word: 'bulan ini' };
+    }
+    function firstDay(d, t0) {   // tanggal pencatatan paling awal dari semua fitur (untuk periode "Semua")
+        const c = [];
+        arr(d.tx).forEach(x => x && !x.isAdjustment && c.push(dayOf(x.tanggal))); arr(d.tasks).forEach(x => x && c.push(x.date || (x.doneAt ? dayOf(x.doneAt) : '')));
+        Object.keys(d.att || {}).forEach(k => c.push(k.slice(k.lastIndexOf('_') + 1))); arr(d.meals).forEach(x => x && c.push(x.date));
+        Object.keys((d.ward || {}).log || {}).forEach(k => c.push(k)); Object.keys((d.prayer || {}).days || {}).forEach(k => c.push(k));
+        arr(d.journal).forEach(x => x && c.push(x.date)); arr(d.notes).forEach(x => x && !x.trashed && c.push(dayOf(x.created)));
+        arr(d.savings && d.savings.pots).forEach(pt => arr(pt.entries).forEach(e => c.push(e.date)));
+        const ok = c.filter(x => isoOk(x) && x <= t0).sort(); return ok[0] || t0;
     }
 
     // ---------- penghitung per fitur (murni) ----------
@@ -108,7 +118,7 @@
 
     // ---------- slide ----------
     function build(d, period, t0) {
-        const R = range(period), out = [], N = catatan(d, R);
+        const R = range(period, period.type === 'all' ? firstDay(d, t0) : '', t0), out = [], N = catatan(d, R);
         if (!N) return { R, slides: [], N: 0 };
         const add = s => out.push(s);
         add({ id: 'intro', icon: '🎁', kicker: 'BYgf Wrapped', title: R.label, big: nf(N), sub: `catatan yang kamu buat ${R.word}`, rows: [], c: ['#4f46e5', '#9333ea'], hl: null });
@@ -132,7 +142,7 @@
         if (J) add({ id: 'jurnal', icon: '📔', kicker: 'Jurnal', title: J.entries ? 'Hari yang kamu tulis' : 'Catatan baru', big: nf(J.entries || J.notes), sub: J.avg ? `suasana rata-rata ${J.avg.toFixed(1)}/5 ${MOOD[Math.round(J.avg)] || ''}` : 'entri jurnal', rows: [...(J.mood ? [['Paling sering', `${J.mood[0]} (${J.mood[1]}×)`]] : []), ...(J.best ? [['Hari terbaik', `${Mx.fmtDate(J.best.date, { day: 'numeric', month: 'short' })} ${MOOD[J.best.rating]}`]] : []), ...(J.best && J.best.good ? [['Disyukuri', clip(J.best.good, 22)]] : []), ...(J.notes ? [['Catatan baru', `${J.notes}`]] : [])], c: ['#7c3aed', '#db2777'], hl: ['Jurnal', nf(J.entries || J.notes)] });
         const S = savings(d, R);
         if (S) add({ id: 'tabungan', icon: '🐷', kicker: 'Tabungan', title: 'Tabunganmu', big: (S.net < 0 ? '−' : '+') + fmtRp(Math.abs(S.net)), sub: 'bersih bertambah di periode ini', rows: [['Setor', fmtRp(S.setor)], ['Tarik', fmtRp(S.tarik)], ['Total tabungan kini', fmtRp(S.now)]], c: ['#0891b2', '#16a34a'], hl: ['Tabungan', (S.net < 0 ? '−' : '+') + fmtRp(Math.abs(S.net))] });
-        add({ id: 'outro', icon: '🌟', kicker: R.label, title: 'Kilas balik kamu', big: '', sub: '', rows: out.filter(s => s.hl).map(s => s.hl).slice(0, 8), c: ['#1e1b4b', '#4f46e5'], hl: null });
+        add({ id: 'outro', icon: '🌟', kicker: 'Ringkasan', title: 'Kilas balik kamu', big: '', sub: '', rows: out.filter(s => s.hl).map(s => s.hl).slice(0, 8), c: ['#1e1b4b', '#4f46e5'], hl: null });
         return { R, slides: out, N };
     }
 
@@ -154,59 +164,121 @@
     }
 
     // ---------- tampilan ----------
-    const now = new Date(), ui = { type: 'month', y: now.getFullYear(), m: now.getMonth(), i: 0 };
+    const now = new Date(), ui = { type: 'month', y: now.getFullYear(), m: now.getMonth() };
     const root = () => document.getElementById('view-' + VIEW);
+    const REDUCED = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const SLIDE_MS = 6500;
     const gather = () => {
         const kp = window.KuliahPro, mod = k => (AppModules.has(k) ? AppModules.get(k) : null), dl = mod('daily');
         return { tx: (App.State && App.State.transactions) || [], tasks: (dl && dl.tasks) || [], att: kp && kp.getAttendance ? kp.getAttendance() : {}, courses: kp && kp.getCourses ? kp.getCourses() : [],
             ktasks: kp && kp.getTasks ? kp.getTasks() : [], meals: (mod('meal') || {}).records || [], ward: mod('wardrobe') || {}, prayer: mod('prayer') || {}, journal: (mod('journal') || {}).entries || [], notes: (mod('notes') || {}).notes || [], savings: mod('savings') || {} };
     };
-    const periodNext = () => ui.type === 'year' ? ui.y < now.getFullYear() : (ui.y < now.getFullYear() || (ui.y === now.getFullYear() && ui.m < now.getMonth()));
-    let cache = null;
-    function slideHTML(s, k, total, R) {
-        const rows = s.rows.slice(0, 8).map(([a, b]) => `<div class="wr-row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
-        return `<div class="wr-card" style="background:linear-gradient(135deg,${s.c[0]},${s.c[1]})" data-swipe>
-            <div class="wr-bars" aria-hidden="true">${Array.from({ length: total }, (_, n) => `<i class="${n < k ? 'done' : n === k ? 'cur' : ''}"></i>`).join('')}</div>
-            <button type="button" class="wr-zone l" data-act="prev" aria-label="Sebelumnya"></button><button type="button" class="wr-zone r" data-act="next" aria-label="Berikutnya"></button>
-            <div class="wr-in"><div class="wr-kick">${esc(s.kicker)} · ${esc(R.label)}</div><div class="wr-ic" aria-hidden="true">${s.icon}</div><h3>${esc(s.title)}</h3>${s.big ? `<div class="wr-big">${esc(s.big)}</div>` : ''}${s.sub ? `<p class="wr-sub">${esc(s.sub)}</p>` : ''}<div class="wr-rows">${rows}</div></div></div>`;
-    }
+    const MSHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    // ----- halaman pemilih periode -----
     function render() {
         const r = root(); if (!r) return;
-        const data = build(gather(), ui, today()), R = data.R, sl = data.slides; cache = data; ui.i = Math.max(0, Math.min(ui.i, sl.length - 1));
-        const sel = ui.type === 'year' ? `<b class="wr-pl">${ui.y}</b>` : `<b class="wr-pl">${MONTHS[ui.m]} ${ui.y}</b>`;
-        r.innerHTML = `<div class="mx-head"><div><h2>🎁 Wrapped</h2></div></div>
-        <div class="mx-card wr-ctl"><div class="mx-chips"><button type="button" class="mx-chip${ui.type === 'month' ? ' on' : ''}" data-act="type" data-v="month" aria-pressed="${ui.type === 'month'}">Bulanan</button><button type="button" class="mx-chip${ui.type === 'year' ? ' on' : ''}" data-act="type" data-v="year" aria-pressed="${ui.type === 'year'}">Tahunan</button></div>
-        <div class="mx-row wr-nav"><button type="button" class="mx-btn mx-btn-sm" data-act="pp" aria-label="Periode sebelumnya">‹</button>${sel}<button type="button" class="mx-btn mx-btn-sm" data-act="pn" aria-label="Periode berikutnya"${periodNext() ? '' : ' disabled'}>›</button></div></div>
-        ${sl.length ? `<div class="wr-stage">${slideHTML(sl[ui.i], ui.i, sl.length, R)}</div>
-        <div class="mx-row wr-btns"><button type="button" class="mx-btn" data-act="prev"${ui.i ? '' : ' disabled'}>‹ Sebelumnya</button><button type="button" class="mx-btn mx-btn-primary" data-act="next"${ui.i < sl.length - 1 ? '' : ' disabled'}>Berikutnya ›</button><button type="button" class="mx-btn" data-act="png">🖼 Simpan gambar</button></div>`
-            : `<div class="mx-card">${Mx.empty('🎁', 'Belum ada yang dikilas balik', `Belum ada catatan di ${R.label}. Coba pilih periode lain.`)}</div>`}`;
+        const d = gather(), t0 = today(), first = firstDay(d, t0), minY = Number(first.slice(0, 4)), curY = now.getFullYear();
+        ui.y = Math.max(minY, Math.min(curY, ui.y)); if (ui.type === 'month' && ui.y === curY && ui.m > now.getMonth()) ui.m = now.getMonth();
+        const data = build(d, ui, t0), R = data.R, feat = Math.max(0, data.slides.length - 2);
+        const yearNav = ui.type === 'all' ? '' : `<div class="mx-row wr-nav"><button type="button" class="mx-btn mx-btn-sm" data-act="py" data-n="-1" aria-label="Tahun sebelumnya"${ui.y > minY ? '' : ' disabled'}>‹</button><b class="wr-pl">${ui.y}</b><button type="button" class="mx-btn mx-btn-sm" data-act="py" data-n="1" aria-label="Tahun berikutnya"${ui.y < curY ? '' : ' disabled'}>›</button></div>`;
+        const months = ui.type !== 'month' ? '' : `<div class="wr-months" role="group" aria-label="Pilih bulan">${MSHORT.map((n, i) => {
+            const fut = ui.y === curY && i > now.getMonth(), has = !fut && catatan(d, range({ type: 'month', y: ui.y, m: i }, '', t0)) > 0;
+            return `<button type="button" class="wr-mo${ui.m === i ? ' on' : ''}${has ? ' has' : ''}" data-act="pm" data-m="${i}" aria-pressed="${ui.m === i}"${fut ? ' disabled' : ''}>${n}${has ? '<i aria-hidden="true"></i>' : ''}</button>`;
+        }).join('')}</div>`;
+        const chip = (v, l) => `<button type="button" class="mx-chip${ui.type === v ? ' on' : ''}" data-act="type" data-v="${v}" aria-pressed="${ui.type === v}">${l}</button>`;
+        r.innerHTML = `<div class="mx-head"><div><h2>🎁 Wrapped</h2><p class="mx-muted mx-xs">Pilih periode kilas balik, lalu putar.</p></div></div>
+        <div class="mx-card wr-ctl"><div class="mx-chips" role="group" aria-label="Jenis periode">${chip('month', 'Bulanan')}${chip('year', 'Tahunan')}${chip('all', 'Semua')}</div>${yearNav}${months}
+        <div class="wr-hero"><span class="wr-hero-ic" aria-hidden="true">🎁</span><div><b>${esc(R.label)}</b><small>${data.N ? `${nf(data.N)} catatan dari ${feat} fitur` : 'Belum ada catatan di periode ini'}</small></div></div>
+        <button type="button" class="mx-btn mx-btn-primary wr-play" data-act="play"${data.N ? '' : ' disabled'}>▶ Putar Wrapped</button></div>`;
     }
-    const go = n => { if (!cache || !cache.slides.length) return; ui.i = Math.max(0, Math.min(cache.slides.length - 1, n)); render(); };
+
+    // ----- popup story -----
+    let pop = null;
+    const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+    function slideEl(s, R) {
+        const rows = s.rows.slice(0, 8).map(([a, b], i) => `<div class="wr-row" style="--d:${.75 + i * .09}s"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+        const el = document.createElement('div'); el.className = 'wr-s'; el.style.background = `linear-gradient(135deg,${s.c[0]},${s.c[1]})`;
+        el.innerHTML = `<span class="wr-orb a" aria-hidden="true"></span><span class="wr-orb b" aria-hidden="true"></span><div class="wr-in"><div class="wr-kick" style="--d:.1s">${esc(s.kicker)} · ${esc(R.label)}</div><div class="wr-ic" style="--d:.2s" aria-hidden="true">${s.icon}</div><h3 style="--d:.35s">${esc(s.title)}</h3>${s.big ? `<div class="wr-big" style="--d:.45s" data-big>${esc(s.big)}</div>` : ''}${s.sub ? `<p class="wr-sub" style="--d:.6s">${esc(s.sub)}</p>` : ''}<div class="wr-rows">${rows}</div></div>`;
+        return el;
+    }
+    function countUp(el, text) {   // angka pertama di teks "berhitung naik"; teks akhir selalu persis aslinya
+        const m = /\d[\d.]*/.exec(text); if (!m || REDUCED()) return;
+        const target = parseInt(m[0].replace(/\./g, ''), 10); if (!(target > 0) || !isFinite(target)) return;
+        const pre = text.slice(0, m.index), post = text.slice(m.index + m[0].length), t1 = performance.now(), D = 1000;
+        const step = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t1) / D); if (k >= 1) { el.textContent = text; return; } el.textContent = pre + nf(target * (1 - Math.pow(1 - k, 3))) + post; requestAnimationFrame(step); };
+        el.textContent = pre + '0' + post; setTimeout(() => requestAnimationFrame(step), 450);
+    }
+    const syncPause = () => { if (pop) { const on = pop.manual || pop.hold; pop.el.classList.toggle('paused', on); const b = pop.el.querySelector('[data-pa="pause"]'); if (b) { b.textContent = pop.manual ? '▶' : '⏸'; b.setAttribute('aria-label', pop.manual ? 'Lanjutkan' : 'Jeda'); } } };
+    function paintBars() {
+        const bars = pop.el.querySelectorAll('.wr-bars i');
+        bars.forEach((b, n) => { b.classList.remove('done', 'cur'); if (n < pop.i) b.classList.add('done'); });
+        const cur = bars[pop.i]; if (cur) { void cur.offsetWidth; cur.classList.add('cur'); }
+    }
+    function goTo(n, first) {
+        if (!pop) return; const sl = pop.data.slides; n = clamp(n, 0, sl.length - 1); if (!first && n === pop.i) return;
+        const dir = n >= pop.i ? 1 : -1, old = pop.cur, el = slideEl(sl[n], pop.data.R);
+        el.classList.add(first ? 'first' : dir > 0 ? 'in-r' : 'in-l'); pop.stage.appendChild(el);
+        if (old) { old.classList.add(dir > 0 ? 'out-l' : 'out-r'); setTimeout(() => old.remove(), 480); }
+        pop.cur = el; pop.i = n; paintBars();
+        const big = el.querySelector('[data-big]'); if (big) countUp(big, sl[n].big);
+        if (n === sl.length - 1 && !pop.fired) { pop.fired = true; if (window.BYFun && BYFun.confetti && !REDUCED()) setTimeout(() => { try { BYFun.confetti(120); } catch (e) { /* hiasan saja */ } }, 500); }
+        pop.el.querySelector('[data-pa="prev"]').disabled = n === 0;
+    }
+    function openPop() {
+        if (pop) return; const data = build(gather(), ui, today()); if (!data.slides.length) return;
+        const el = document.createElement('div'); el.className = 'wr-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Wrapped ' + data.R.label);
+        el.innerHTML = `<div class="wr-bg" data-pa="close"></div><div class="wr-frame"><div class="wr-stage"></div>
+            <div class="wr-bars" aria-hidden="true">${data.slides.map(() => '<i><b></b></i>').join('')}</div>
+            <button type="button" class="wr-zone l" data-pa="prev" tabindex="-1" aria-label="Sebelumnya"></button><button type="button" class="wr-zone r" data-pa="next" tabindex="-1" aria-label="Berikutnya"></button>
+            <div class="wr-top"><button type="button" class="wr-ctlb" data-pa="pause" aria-label="Jeda">⏸</button><button type="button" class="wr-ctlb" data-pa="png" aria-label="Simpan sebagai gambar">🖼</button><button type="button" class="wr-ctlb" data-pa="close" aria-label="Tutup">✕</button></div></div>`;
+        pop = { el, data, i: 0, cur: null, stage: el.querySelector('.wr-stage'), manual: false, hold: false, fired: false, opener: document.activeElement, x0: null, swiped: false, held: false, holdT: 0, keyFn: null };
+        document.body.appendChild(el); document.documentElement.classList.add('wr-lock');
+        goTo(0, true); if (REDUCED()) pop.el.classList.add('static');
+        const frame = el.querySelector('.wr-frame');
+        el.addEventListener('animationend', e => { if (pop && e.animationName === 'wrFill' && e.target.parentElement && e.target.parentElement.classList.contains('cur') && pop.i < pop.data.slides.length - 1) goTo(pop.i + 1); });
+        el.addEventListener('click', e => {
+            const b = e.target.closest('[data-pa]'); if (!b) return; if (pop.swiped || pop.held) { pop.swiped = pop.held = false; return; }
+            const a = b.dataset.pa;
+            if (a === 'close') closePop(); else if (a === 'prev') goTo(pop.i - 1); else if (a === 'next') goTo(pop.i + 1);
+            else if (a === 'pause') { pop.manual = !pop.manual; syncPause(); } else if (a === 'png') { pop.manual = true; syncPause(); savePng(); }
+        });
+        frame.addEventListener('pointerdown', e => { if (e.target.closest('.wr-top')) return; pop.x0 = e.clientX; pop.swiped = pop.held = false; clearTimeout(pop.holdT); pop.holdT = setTimeout(() => { pop.held = true; pop.hold = true; syncPause(); }, 320); });
+        const up = e => { if (!pop) return; clearTimeout(pop.holdT); if (pop.hold) { pop.hold = false; syncPause(); } if (pop.x0 == null) return; const dx = e.clientX - pop.x0; pop.x0 = null; if (e.type === 'pointerup' && Math.abs(dx) > 50) { pop.swiped = true; pop.held = false; goTo(pop.i + (dx < 0 ? 1 : -1)); } };
+        frame.addEventListener('pointerup', up); frame.addEventListener('pointercancel', up);
+        pop.keyFn = e => {
+            if (!pop || document.querySelector('.mx-overlay')) return;
+            if (e.key === 'Escape') closePop(); else if (e.key === 'ArrowRight') goTo(pop.i + 1); else if (e.key === 'ArrowLeft') goTo(pop.i - 1);
+            else if (e.key === 'Tab') { const c = [...el.querySelectorAll('.wr-ctlb')], k = c.indexOf(document.activeElement); e.preventDefault(); c[(k + (e.shiftKey ? -1 : 1) + c.length) % c.length].focus(); }
+        };
+        document.addEventListener('keydown', pop.keyFn);
+        const close = el.querySelector('.wr-ctlb[data-pa="close"]'); if (close) close.focus({ preventScroll: true });
+    }
+    function closePop() {
+        if (!pop) return; const p = pop; pop = null; clearTimeout(p.holdT); document.removeEventListener('keydown', p.keyFn);
+        p.el.classList.add('out'); document.documentElement.classList.remove('wr-lock');
+        setTimeout(() => p.el.remove(), REDUCED() ? 0 : 260);
+        if (p.opener && p.opener.isConnected && p.opener.focus) { try { p.opener.focus({ preventScroll: true }); } catch (e) { /* abaikan */ } }
+    }
     async function savePng() {
-        if (!cache || !cache.slides.length) return;
-        const s = cache.slides[ui.i], blob = await drawPng(s, cache.R.label); if (!blob) return Mx.toast('Gagal membuat gambar', 'error');
-        const url = URL.createObjectURL(blob), name = `bygf-wrapped-${s.id}-${cache.R.label.replace(/\s+/g, '-').toLowerCase()}.png`;
+        if (!pop) return; const sl = pop.data.slides[pop.i], R = pop.data.R, blob = await drawPng(sl, R.label); if (!blob) return Mx.toast('Gagal membuat gambar', 'error');
+        const url = URL.createObjectURL(blob), name = `bygf-wrapped-${sl.id}-${R.label.replace(/\s+/g, '-').toLowerCase()}.png`;
         const canShare = navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: 'image/png' })] });
-        Mx.modal({ title: `${s.kicker} · ${cache.R.label}`, size: 480, body: `<img alt="Wrapped ${esc(s.kicker)}" src="${url}" class="wr-png"><div class="mx-row"><a class="mx-btn mx-btn-primary" download="${esc(name)}" href="${url}">⬇ Unduh PNG</a>${canShare ? '<button type="button" class="mx-btn" id="wrShare">Bagikan</button>' : ''}</div><p class="mx-muted mx-xs">Jika unduhan tidak jalan, tahan gambar lalu simpan.</p>`,
+        Mx.modal({ title: `${sl.kicker} · ${R.label}`, size: 480, body: `<img alt="Wrapped ${esc(sl.kicker)}" src="${url}" class="wr-png"><div class="mx-row"><a class="mx-btn mx-btn-primary" download="${esc(name)}" href="${url}">⬇ Unduh PNG</a>${canShare ? '<button type="button" class="mx-btn" id="wrShare">Bagikan</button>' : ''}</div><p class="mx-muted mx-xs">Jika unduhan tidak jalan, tahan gambar lalu simpan.</p>`,
             onMount: api => { const b = api.body.querySelector('#wrShare'); if (b) b.addEventListener('click', () => navigator.share({ files: [new File([blob], name, { type: 'image/png' })] }).catch(() => {})); } });
     }
     const acts = {
-        type: el => { ui.type = el.dataset.v; ui.i = 0; render(); },
-        pp: () => { if (ui.type === 'year') ui.y--; else if (ui.m === 0) { ui.m = 11; ui.y--; } else ui.m--; ui.i = 0; render(); },
-        pn: () => { if (!periodNext()) return; if (ui.type === 'year') ui.y++; else if (ui.m === 11) { ui.m = 0; ui.y++; } else ui.m++; ui.i = 0; render(); },
-        prev: () => go(ui.i - 1), next: () => go(ui.i + 1), png: savePng
+        type: el => { ui.type = el.dataset.v; render(); },
+        py: el => { ui.y += Number(el.dataset.n) || 0; render(); },
+        pm: el => { ui.m = clamp(Number(el.dataset.m) || 0, 0, 11); render(); },
+        play: openPop
     };
 
     AppModules.register(KEY, {
         label: 'Wrapped', views: [VIEW], normalize: () => ({}), validate: () => [],
-        init() {
-            const r = root(); if (!r) return; Mx.delegate(r, acts);
-            let x0 = null; r.addEventListener('pointerdown', e => { x0 = e.target.closest('[data-swipe]') ? e.clientX : null; });
-            r.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) go(ui.i + (dx < 0 ? 1 : -1)); });
-            r.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(ui.i + 1); else if (e.key === 'ArrowLeft') go(ui.i - 1); });
-        },
+        init() { const r = root(); if (r) Mx.delegate(r, acts); },
         show() { render(); },
-        refresh() { const r = root(); if (r && r.classList.contains('active') && !document.querySelector('.mx-overlay')) render(); },
+        refresh() { const r = root(); if (r && r.classList.contains('active') && !pop && !document.querySelector('.mx-overlay')) render(); },
         build: (d, p, t0) => build(d, p, t0 || today())
     });
 })();

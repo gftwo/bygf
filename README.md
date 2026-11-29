@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v12.0.0**
+**Versi saat ini: v12.1.0**
 
 ---
 
@@ -14,7 +14,7 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
 - [Roadmap 5 Bulan ke Depan](#roadmap-5-bulan-ke-depan-desember-2026--april-2027)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -63,6 +63,14 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v12.1.0
+
+- **Wrapped:** pilih periode sendiri (bulan apa saja, Tahunan, atau Semua waktu) lalu tekan **Putar Wrapped**. Kilas balik tampil sebagai popup beranimasi: kartu bergeser, angka berhitung naik, otomatis maju (bisa dijeda; tahan layar untuk menahan), geser/ketuk untuk pindah, dan tiap kartu bisa disimpan sebagai gambar.
+- **Plan Outfit:** kini kalender bulanan. Tanggal dengan rencana menampilkan paduan pakaiannya; ketuk tanggal untuk detail, tambah, ubah, atau lewati.
+- **Beranda:** kartu "Outfit hari ini" bila ada plan hari ini (tombol *Pakai sekarang* mencatat ke Pakaian Hari Ini).
+- **Notifikasi:** pengingat baru "Outfit dari Plan hari ini" (Mati/Biasa/Stay, jam bisa diatur, bawaan 07:00). Bila aktif, pengingat umum "Isi outfit hari ini" dilewati di hari yang sudah punya plan agar tidak ganda.
+- Data lama tetap kompatibel; tidak ada perubahan struktur data.
 
 ### v12.0.0
 *November 2026 — Wrapped dan Plan Outfit*
