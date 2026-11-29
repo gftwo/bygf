@@ -96,6 +96,9 @@ App.UI = {
             if (tf.dari === 'saldo') { const k = tf.dariSubWallet && sub.hasOwnProperty(tf.dariSubWallet) ? tf.dariSubWallet : 'seabank'; sub[k] -= tf.jumlah; }
             if (tf.ke === 'saldo') { const k = tf.keSubWallet && sub.hasOwnProperty(tf.keSubWallet) ? tf.keSubWallet : 'seabank'; sub[k] += tf.jumlah; }
         });
+        // Tabungan (modul savings): setor memotong akun asal, tarik mengembalikan ke akun tujuan. Saldo tabungan sendiri TIDAK ikut dihitung.
+        const sv = window.AppModules && AppModules.has('savings') && AppModules.api('savings').moves ? AppModules.api('savings').moves() : [];
+        sv.forEach(m => { if (m.acc === 'cash') bal.cash += m.delta; else { const k = sub.hasOwnProperty(m.acc.split(':')[1]) ? m.acc.split(':')[1] : 'seabank'; bal.saldo += m.delta; sub[k] += m.delta; } });
         return { cash: bal.cash, saldo: bal.saldo, sub };
     },
     // Isi pilihan "Bayar dari / Masuk ke Akun": Cash + tiap dompet, lengkap dengan saldonya. Nilai: 'cash' atau 'saldo:<dompet>'.

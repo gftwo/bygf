@@ -24,6 +24,10 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v11.4.1', date: 'November 2026', items: [
+            'Tabungan: setor memotong Cash/dompet yang dipilih, tarik mengembalikan ke Cash/dompet pilihan (atau "Tanpa mengubah saldo"); saldo awal tabungan juga bisa diambil dari akun',
+            'Saldo tabungan tetap tidak masuk total saldo; hanya perpindahan uangnya yang mengubah Cash/dompet'
+        ] },
         { version: 'v11.4.0', date: 'November 2026', items: [
             'Sub-tab baru Keuangan › Tabungan: beberapa tabungan (nama, ikon, target opsional), setor, tarik, dan riwayat',
             'Saldo tabungan berdiri sendiri — tidak masuk ke Cash, Saldo, total saldo, Alokasi, Laporan, maupun widget'
