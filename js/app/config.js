@@ -24,6 +24,9 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v11.4.2', date: 'November 2026', items: [
+            'Setelan: kotak Notifikasi kini bisa dilipat (tertutup secara bawaan) dan dipindah ke bawah Pengaman & Cadangan Data'
+        ] },
         { version: 'v11.4.1', date: 'November 2026', items: [
             'Tabungan: setor memotong Cash/dompet yang dipilih, tarik mengembalikan ke Cash/dompet pilihan (atau "Tanpa mengubah saldo"); saldo awal tabungan juga bisa diambil dari akun',
             'Saldo tabungan tetap tidak masuk total saldo; hanya perpindahan uangnya yang mengubah Cash/dompet'

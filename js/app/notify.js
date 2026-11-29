@@ -248,8 +248,9 @@ App.Notify = {
         const row = (k, icon, label, hint, ctl, popup) => `<div class="ns-row${P[k].mode === 'off' ? ' is-off' : ''}"><div class="ns-main"><span class="ns-ic" aria-hidden="true">${icon}</span><div class="ns-tx"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}${ctl ? `<div class="ns-ctl">${ctl}</div>` : ''}</div></div>
             <div class="ns-seg" role="radiogroup" aria-label="Mode ${label}">${(popup ? POP : OPTS).map(([v, ic, lb]) => `<button type="button" role="radio" aria-checked="${P[k].mode === v}" class="ns-opt${P[k].mode === v ? ' on' : ''}" data-ns="${k}|${v}"><span aria-hidden="true">${ic}</span>${lb}</button>`).join('')}</div></div>`;
         const sec = (icon, title, rows) => `<section class="ns-sec"><h4>${icon} ${title}</h4>${rows}</section>`;
+        const wasOpen = el.querySelector('details.ns-fold') ? el.querySelector('details.ns-fold').open : false;   // ingat buka/tutup saat render ulang
         const stateChip = native ? `<small class="ns-chip ${perm === 'granted' ? 'on' : 'off'}">${perm === 'granted' ? 'Aktif' : 'Belum aktif'}</small>` : '<small class="ns-chip off">Jadwal HP saja</small>';
-        el.innerHTML = `<div class="ns-head"><h3>🔔 Notifikasi</h3>${stateChip}</div>
+        el.innerHTML = `<details class="ns-fold st-fold st-btn st-box"${wasOpen ? ' open' : ''}><summary><span class="font-bold">🔔 Notifikasi</span>${stateChip}</summary>
         <p class="ns-legend"><span>🔕 <b>Mati</b></span><span>🔔 <b>Biasa</b> bisa digeser</span><span>📌 <b>Stay</b> hilang setelah selesai</span></p>
         ${native ? `<div class="ns-acts"><button type="button" class="btn btn-primary btn-sm" data-nt-act="enable">${perm === 'granted' ? 'Perbarui jadwal' : 'Aktifkan pengingat'}</button><button type="button" class="btn btn-outline btn-sm" data-nt-act="test">Tes notifikasi</button><button type="button" class="btn btn-outline btn-sm" data-nt-act="exact">⏰ Alarm tepat waktu</button><button type="button" class="btn btn-outline btn-sm" data-nt-act="battery">🔋 Latar belakang</button></div>` : ''}
         ${sec('💰', 'Keuangan',
@@ -266,7 +267,7 @@ App.Notify = {
         ${sec('🕌', 'Sholat', row('sholat', '🕌', 'Sudah sholat?', '30 menit setelah waktu masuk · hilang saat dicentang'))}
         ${sec('📱', 'Di dalam aplikasi',
             row('popupTugas', '📋', 'Popup tugas hari ini', 'Muncul saat aplikasi dibuka', '', true) +
-            row('popupBackup', '🛡️', 'Popup jurnal &amp; backup', 'Muncul saat aplikasi dibuka', '', true))}`;
+            row('popupBackup', '🛡️', 'Popup jurnal &amp; backup', 'Muncul saat aplikasi dibuka', '', true))}</details>`;
     },
     _esc: s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
     _bindCard() {
