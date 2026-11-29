@@ -673,7 +673,7 @@
             return out;
         }
         window.KuliahPro = {
-            getCourses, ensureCourse, todaySchedule, classCount, getTasks, attendanceStats, upcomingClasses,
+            getCourses, ensureCourse, todaySchedule, classCount, getTasks, attendanceStats, upcomingClasses, getAttendance: () => state.attendance,
             switchTab, shiftWeek, openCourseModal, saveCourse, deleteCourse, setScope, toggleLiburWeek,
             markHadir, openAttendanceModal, saveAttendanceReason, deleteAttendance,
             openTaskModal, saveTask, deleteTask, toggleTaskDone

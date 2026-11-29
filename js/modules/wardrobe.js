@@ -5,6 +5,7 @@
    - items: { id, name, cat, photo, washedOn, created }
    - log  : { 'YYYY-MM-DD': { items: [id], matkul, saved } }   catatan pakaian per hari
    - outfits: { id, name, o:{top,inner,bottom,shoes,neck,open}, created }   outfit tersimpan (sub-tab Padu Padan)
+   - plans : { id, name, items:[id], mode:'once'|'weekly', date (once), days:[0-6] (weekly, 0=Minggu), from (awal berlaku, weekly), skip:[tanggal dilewati], created }   (sub-tab Plan Outfit)
    - seedDone: true setelah 27 pakaian bawaan (foto di icons/lemari/) diimpor
    - items[].pp (opsional) = { kind, open, w, h }: foto potongan (latar transparan) yang bisa dipakai di Padu Padan
    Aturan cuci (skala 30): tiap pemakaian menambah beban lalu "waktunya dicuci" di 30.
@@ -22,7 +23,7 @@
     const PP_KINDS = ['kemeja', 'jaket', 'polo', 'kaos', 'celana', 'sepatu', 'kalung'];
     const KIND_LABEL = { kemeja: 'Kemeja', jaket: 'Jaket', polo: 'Polo', kaos: 'Kaos', celana: 'Celana', sepatu: 'Sepatu', kalung: 'Kalung' };
     const KIND_CAT = { kemeja: 'atasan', jaket: 'atasan', polo: 'atasan', kaos: 'kaos', celana: 'bawahan', sepatu: 'sepatu', kalung: 'aksesori' };
-    const MAX_OUTFITS = 40;
+    const MAX_OUTFITS = 40, MAX_PLANS = 80, DOW = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     // Pakaian bawaan dari foto pemilik: [no, nama (bisa diubah lewat Ubah), jenis, buka, lebar, tinggi]
     const SEED = [[1, "Batik cokelat lengan panjang", "kemeja", "kancing", 560, 455], [2, "Kemeja garis cokelat tua", "kemeja", "kancing", 560, 420], [3, "Kemeja putih polos lengan panjang", "kemeja", "kancing", 545, 560], [4, "Kemeja krem kerah hitam (zip)", "kemeja", "zip", 509, 487], [5, "Kemeja krem garis lengan pendek", "kemeja", "kancing", 560, 498], [6, "Kaos abu-krem polos", "kaos", "", 560, 461], [7, "Kemeja denim hitam lengan panjang", "kemeja", "kancing", 560, 448], [8, "Kemeja khaki lengan panjang", "kemeja", "kancing", 453, 472], [9, "Kemeja navy lengan pendek (zip)", "kemeja", "zip", 554, 474], [10, "Polo zip hitam", "polo", "", 493, 468], [11, "Kemeja abu tua lengan pendek", "kemeja", "kancing", 481, 471], [12, "Kemeja PDL krem", "kemeja", "kancing", 520, 496], [13, "Batik biru-krem lengan panjang", "kemeja", "kancing", 418, 560], [14, "Jaket korduroi cokelat (zip)", "jaket", "zip", 560, 385], [15, "Hoodie zip hitam", "jaket", "zip", 560, 333], [16, "Kaos hitam polos", "kaos", "", 560, 441], [17, "Kaos hitam sablon Cultural", "kaos", "", 560, 419], [18, "Kaos navy PBAK 2026", "kaos", "", 519, 483], [19, "Kaos putih polos", "kaos", "", 488, 490], [21, "Celana training abu muda", "celana", "", 257, 503], [22, "Celana training hitam list putih", "celana", "", 272, 501], [23, "Jogger hitam tali putih", "celana", "", 214, 478], [24, "Jeans biru muda", "celana", "", 218, 501], [25, "Celana cargo khaki", "celana", "", 247, 560], [26, "Celana bahan hitam", "celana", "", 197, 489], [27, "Celana training abu-oranye", "celana", "", 233, 464], [28, "Jeans hitam washed", "celana", "", 235, 504]];
     const DATA_VERSION = 2;
@@ -75,7 +76,12 @@
                 if (ids.length) log[d] = { items: ids, matkul: Math.max(0, Math.min(8, Math.round(Number(e.matkul) || 0))), saved: String(e.saved || '') };
             });
         }
-        return { v: DATA_VERSION, cats, items, log, outfits, seedDone: !!raw.seedDone };
+        const pseen = new Set();
+        const plans = arr(raw.plans).filter(q => q && q.id && !pseen.has(String(q.id)) && pseen.add(String(q.id))).slice(0, MAX_PLANS).map(q => {
+            const mode = q.mode === 'weekly' ? 'weekly' : 'once', pids = arr(q.items).map(String).filter((x, k, a) => ids.has(x) && a.indexOf(x) === k);
+            return { id: String(q.id), name: String(q.name || '').slice(0, 40), items: pids, mode, date: mode === 'once' && isoOk(q.date) ? q.date : '', days: mode === 'weekly' ? [...new Set(arr(q.days).map(Number).filter(n => n >= 0 && n <= 6))].sort() : [], from: isoOk(q.from) ? q.from : today(), skip: arr(q.skip).filter(isoOk).slice(-60), created: String(q.created || '') };
+        }).filter(q => q.items.length && (q.mode === 'once' ? q.date : q.days.length));
+        return { v: DATA_VERSION, cats, items, log, outfits, plans, seedDone: !!raw.seedDone };
     }
     function validate(raw) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return ['format data tidak valid'];
@@ -128,7 +134,7 @@
     const autoMatkul = date => (window.KuliahPro && KuliahPro.classCount) ? KuliahPro.classCount(date) : 0;
 
     // ---------- state tampilan ----------
-    const VIEWS = { 'lm-lemari': renderLemari, 'lm-padu': renderPadu, 'lm-hari': renderHari, 'lm-cuci': renderCuci, 'lm-riwayat': renderRiwayat };
+    const VIEWS = { 'lm-lemari': renderLemari, 'lm-padu': renderPadu, 'lm-plan': renderPlan, 'lm-hari': renderHari, 'lm-cuci': renderCuci, 'lm-riwayat': renderRiwayat };
     const ui = { q: '', cat: '', sort: '', date: today(), sel: new Set(), manual: 'auto', dayLoaded: '' };
     let current = 'lm-lemari', detail = null;
     const rerender = () => { const f = VIEWS[current]; if (f && root(current)) f(); updateBadge(); };
@@ -455,6 +461,92 @@
         });
     }
 
+
+    // ---------- Plan Outfit ----------
+    const planHits = (q, d) => q.mode === 'once' ? q.date === d : (q.days.includes(parse(d).getDay()) && d >= q.from && !q.skip.includes(d));
+    const plansFor = d => D().plans.filter(q => planHits(q, d));
+    const planIds = q => q.items.filter(id => itemById(id));
+    const planNames = d => { const out = []; plansFor(d).forEach(q => planIds(q).forEach(id => { const n = itemById(id).name; if (!out.includes(n)) out.push(n); })); return out; };
+    const planLabel = q => q.mode === 'once' ? `Sekali · ${fmtDay(q.date)}` : `Mingguan · ${q.days.map(k => DOW[k]).join(', ')}${q.from > today() ? ' · mulai ' + fmtShort(q.from) : ''}`;
+    const dayLabel = (d, t) => d === t ? 'Hari ini' : d === addDays(t, 1) ? 'Besok' : fmtDay(d);
+    function wearIds(ids) {   // catat ke Pakaian Hari Ini (tidak menimpa, hanya menambah)
+        ids = ids.filter(id => itemById(id)); if (!ids.length) return false;
+        const S = D(), t = today(), e = S.log[t];
+        if (e) ids.forEach(id => { if (!e.items.includes(id)) e.items.push(id); });
+        else S.log[t] = { items: ids.slice(), matkul: autoMatkul(t), saved: new Date().toISOString() };
+        if (ui.dayLoaded === t) ui.dayLoaded = '';
+        return true;
+    }
+    const thumbs = ids => `<div class="lm-outfit">${ids.map(id => `<span class="lm-th" title="${esc(itemById(id).name)}">${thumb(itemById(id))}</span>`).join('')}</div>`;
+    function renderPlan() {
+        const r = root('lm-plan'), S = D(), t = today(), todayLog = S.log[t] ? S.log[t].items : [];
+        const days = Array.from({ length: 7 }, (_, i) => addDays(t, i)).map(d => {
+            const list = plansFor(d);
+            const body = list.length ? list.map(q => { const ids = planIds(q), done = d === t && ids.length && ids.every(id => todayLog.includes(id));
+                return `<div class="pl-pl">${thumbs(ids)}<div class="mx-muted mx-xs">${q.name ? `<b>${esc(q.name)}</b> · ` : ''}${ids.map(id => esc(itemById(id).name)).join(' + ')}</div>
+                <div class="mx-row">${d === t ? `<button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="plwear" data-id="${esc(q.id)}"${done ? ' disabled' : ''}>${done ? '✓ Sudah dicatat' : '👚 Pakai sekarang'}</button>` : ''}${q.mode === 'weekly' ? `<button type="button" class="mx-btn mx-btn-sm" data-act="plskip" data-id="${esc(q.id)}" data-d="${d}">Lewati hari ini</button>` : ''}<button type="button" class="mx-btn mx-btn-sm" data-act="pledit" data-id="${esc(q.id)}">✎ Ubah</button></div></div>`; }).join('')
+                : `<div class="pl-pl"><span class="mx-muted mx-xs">Belum ada rencana</span><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="plfor" data-d="${d}">+ Rencana</button></div></div>`;
+            return `<div class="pl-day${d === t ? ' now' : ''}"><div class="pl-dh"><b>${dayLabel(d, t)}</b>${d === t || d === addDays(t, 1) ? `<span class="mx-muted mx-xs">${fmtDay(d)}</span>` : ''}</div>${body}</div>`;
+        }).join('');
+        const all = S.plans.slice().sort((a, b) => (a.mode === b.mode ? 0 : a.mode === 'weekly' ? -1 : 1) || (a.date || '').localeCompare(b.date || ''));
+        const list = all.map(q => { const ids = planIds(q), past = q.mode === 'once' && q.date < t;
+            return `<div class="lm-row"><div class="lm-grow">${thumbs(ids)}<b>${esc(q.name || ids.map(id => itemById(id).name).join(' + '))}</b><span class="mx-muted mx-xs">${planLabel(q)}${past ? ' · sudah lewat' : ''}</span></div><button type="button" class="mx-btn mx-btn-sm" data-act="pledit" data-id="${esc(q.id)}" aria-label="Ubah rencana">✎</button><button type="button" class="mx-btn mx-btn-sm mx-btn-danger" data-act="pldel" data-id="${esc(q.id)}" aria-label="Hapus rencana">🗑</button></div>`; }).join('');
+        r.innerHTML = `<div class="mx-head"><div><h2>🗓️ Plan Outfit</h2></div><button type="button" class="mx-btn mx-btn-primary" data-act="plnew"${S.items.length ? '' : ' disabled'}>+ Rencana</button></div>
+        ${S.items.length ? '' : `<div class="mx-card">${Mx.empty('👗', 'Lemari masih kosong', 'Tambah barang dulu di Cek Lemari.')}</div>`}
+        ${S.items.length ? `<div class="mx-card"><h3>7 hari ke depan</h3>${days}</div>` : ''}
+        ${all.length ? `<div class="mx-card"><h3>Semua rencana (${all.length})</h3>${list}</div>` : ''}`;
+    }
+    function openPlanForm(q, presetDate) {
+        const S = D(), t = today(), isNew = !q, sel = new Set(q ? planIds(q) : []);
+        let mode = q ? q.mode : 'once', days = new Set(q ? q.days : [parse(presetDate || t).getDay()]);
+        const groups = S.cats.map(c => ({ c, items: S.items.filter(i => i.cat === c.id) })).filter(g => g.items.length);
+        Mx.modal({
+            title: isNew ? 'Rencana outfit' : 'Ubah rencana', size: 520,
+            body: `<form novalidate><div class="mx-field"><label for="plName">Nama (opsional)</label><input id="plName" name="name" class="mx-input" maxlength="40" value="${esc(q ? q.name : '')}" placeholder="mis. Kuliah Senin"></div>
+            <div class="mx-field"><label>Jenis</label><div class="mx-chips" data-mode><button type="button" class="mx-chip" data-m="once">Sekali saja</button><button type="button" class="mx-chip" data-m="weekly">Ulang mingguan</button></div></div>
+            <div class="mx-field" data-once><label for="plDate">Tanggal</label><input id="plDate" name="date" type="date" class="mx-input" min="${t}" value="${q && q.mode === 'once' ? q.date : (presetDate || t)}"></div>
+            <div data-weekly><div class="mx-field"><label>Setiap hari</label><div class="mx-chips" data-days>${DOW.map((n, k) => `<button type="button" class="mx-chip" data-dk="${k}">${n}</button>`).join('')}</div></div>
+            <div class="mx-field"><label for="plFrom">Mulai berlaku</label><input id="plFrom" name="from" type="date" class="mx-input" value="${q && q.mode === 'weekly' ? q.from : t}"></div></div>
+            ${S.outfits.length ? `<div class="mx-field"><label for="plOut">Isi dari outfit tersimpan</label><select id="plOut" name="outfit" class="mx-input"><option value="">— pilih —</option>${S.outfits.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></div>` : ''}
+            <div class="mx-field"><label>Pakaian <span class="mx-muted mx-xs" data-cnt></span></label>${groups.map(g => `<div class="lm-gh"><b>${g.c.emoji} ${esc(g.c.name)}</b></div><div class="lm-grid">${g.items.map(i => `<div class="lm-it" role="button" tabindex="0" data-pid="${esc(i.id)}"><div class="lm-ph">${thumb(i)}</div><div class="lm-nm">${esc(i.name)}</div></div>`).join('')}</div>`).join('')}</div>
+            <p class="mx-err" data-err hidden></p>
+            <div class="mx-foot">${isNew ? '' : '<button type="button" class="mx-btn mx-btn-danger" data-del>Hapus</button>'}<button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">Simpan</button></div></form>`,
+            onMount: api => {
+                const f = api.body.querySelector('form'), err = f.querySelector('[data-err]');
+                const paint = () => {
+                    f.querySelectorAll('[data-m]').forEach(b => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+                    f.querySelectorAll('[data-dk]').forEach(b => { const on = days.has(Number(b.dataset.dk)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+                    f.querySelector('[data-once]').hidden = mode !== 'once'; f.querySelector('[data-weekly]').hidden = mode !== 'weekly';
+                    f.querySelectorAll('[data-pid]').forEach(el => { const on = sel.has(el.dataset.pid), tick = el.querySelector('.lm-tick'); el.classList.toggle('sel', on); el.setAttribute('aria-pressed', on); if (on && !tick) el.insertAdjacentHTML('beforeend', '<span class="lm-tick">✓</span>'); if (!on && tick) tick.remove(); });
+                    f.querySelector('[data-cnt]').textContent = sel.size ? `· ${sel.size} dipilih` : '';
+                };
+                f.addEventListener('click', e => {
+                    const m = e.target.closest('[data-m]'), d = e.target.closest('[data-dk]'), p = e.target.closest('[data-pid]');
+                    if (m) mode = m.dataset.m; else if (d) { const k = Number(d.dataset.dk); days.has(k) ? days.delete(k) : days.add(k); } else if (p) { const id = p.dataset.pid; sel.has(id) ? sel.delete(id) : sel.add(id); } else return;
+                    paint();
+                });
+                f.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.pid) { e.preventDefault(); e.target.click(); } });
+                const out = f.elements.outfit; if (out) out.addEventListener('change', () => { const o = byId(D().outfits, out.value); if (o) { sel.clear(); outfitIds(o.o).forEach(id => sel.add(id)); paint(); } });
+                f.querySelector('[data-mx-cancel]').addEventListener('click', api.close);
+                const del = f.querySelector('[data-del]');
+                if (del) del.addEventListener('click', async () => { if (!(await Mx.confirm('Hapus rencana ini?'))) return; D().plans = D().plans.filter(x => x.id !== q.id); save(); api.close(); rerender(); });
+                f.addEventListener('submit', e => {
+                    e.preventDefault(); const fail = m => { err.textContent = m; err.hidden = false; };
+                    const date = f.elements.date.value, from = f.elements.from.value || t;
+                    if (!sel.size) return fail('Pilih minimal satu pakaian.');
+                    if (mode === 'once' && (!isoOk(date) || date < t)) return fail('Pilih tanggal hari ini atau setelahnya.');
+                    if (mode === 'weekly' && !days.size) return fail('Pilih minimal satu hari.');
+                    if (mode === 'weekly' && !isoOk(from)) return fail('Tanggal mulai tidak valid.');
+                    if (isNew && D().plans.length >= MAX_PLANS) return fail(`Maksimal ${MAX_PLANS} rencana.`);
+                    const rec = { id: q ? q.id : 'p' + uid(), name: f.elements.name.value.trim().slice(0, 40), items: [...sel], mode, date: mode === 'once' ? date : '', days: mode === 'weekly' ? [...days].sort() : [], from: mode === 'weekly' ? from : t, skip: q && mode === q.mode ? q.skip : [], created: q ? q.created : new Date().toISOString() };
+                    const S2 = D(); if (q) S2.plans = S2.plans.map(x => x.id === q.id ? rec : x); else S2.plans.push(rec);
+                    save(); api.close(); rerender(); Mx.toast('Rencana disimpan');
+                });
+                paint();
+            }
+        });
+    }
+
     // ---------- aksi ----------
     const acts = {
         seed: () => { const n = importSeed(); rerender(); Mx.toast(n ? `${n} pakaian diimpor ke Lemari` : 'Sudah diimpor'); },
@@ -475,6 +567,12 @@
             if (!(await Mx.confirm(`Hapus outfit "${f.name}"?`))) return;
             S.outfits = S.outfits.filter(x => x.id !== f.id); save(); renderPadu();
         },
+        plnew: () => openPlanForm(null),
+        plfor: el => openPlanForm(null, el.dataset.d),
+        pledit: el => { const q = byId(D().plans, el.dataset.id); if (q) openPlanForm(q); },
+        pldel: async el => { const q = byId(D().plans, el.dataset.id); if (!q || !(await Mx.confirm('Hapus rencana ini?'))) return; D().plans = D().plans.filter(x => x.id !== q.id); save(); rerender(); },
+        plskip: el => { const q = byId(D().plans, el.dataset.id); if (!q || !isoOk(el.dataset.d)) return; if (!q.skip.includes(el.dataset.d)) q.skip.push(el.dataset.d); save(); rerender(); Mx.toast('Rencana hari ini dilewati'); },
+        plwear: el => { const q = byId(D().plans, el.dataset.id); if (!q) return; if (!wearIds(planIds(q))) return Mx.toast('Pakaian rencana sudah tidak ada', 'error'); save(); rerender(); Mx.toast('Dicatat ke Pakaian Hari Ini'); },
         cat: el => { ui.cat = el.dataset.c; renderLemari(); },
         add: () => openItemForm(null),
         cats: openCats,
@@ -519,7 +617,7 @@
         onChange() { updateBadge(); },
         summary() {   // dipakai widget homescreen: pakaian hari ini + yang waktunya dicuci
             const S = D(), e = S.log[today()], name = id => { const it = itemById(id); return it ? it.name : ''; };
-            return { today: e ? e.items.map(name).filter(Boolean) : [], dirty: S.items.filter(needsWash).map(i => i.name), count: S.items.length };
+            return { today: e ? e.items.map(name).filter(Boolean) : [], plan: planNames(today()), dirty: S.items.filter(needsWash).map(i => i.name), count: S.items.length };
         },
         init() {
             Object.keys(VIEWS).forEach(v => {
@@ -544,6 +642,7 @@
         },
         isBusy() { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('.mx-modal')); },
         // dipakai uji & modul lain
-        washCount: () => D().items.filter(needsWash).length
+        washCount: () => D().items.filter(needsWash).length,
+        planFor: d => planNames(d)
     });
 })();

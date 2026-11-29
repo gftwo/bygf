@@ -24,6 +24,11 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.0.0', date: 'November 2026', items: [
+            'Wrapped (Laporan › Wrapped): kilas balik bulanan atau tahunan dari Keuangan, Tugas, Kuliah, Makan, Lemari, Sholat, Jurnal, dan Tabungan dalam kartu geser; tiap kartu bisa disimpan sebagai gambar PNG',
+            'Lemari › Plan Outfit: rencanakan pakaian untuk hari tertentu, sekali saja di satu tanggal atau berulang mingguan; ketuk "Pakai sekarang" untuk mencatatnya ke Pakaian Hari Ini',
+            'Pengingat outfit di Lemari kini menampilkan rencana outfit hari itu bila ada'
+        ] },
         { version: 'v11.4.2', date: 'November 2026', items: [
             'Setelan: kotak Notifikasi kini bisa dilipat (tertutup secara bawaan) dan dipindah ke bawah Pengaman & Cadangan Data'
         ] },

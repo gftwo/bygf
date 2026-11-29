@@ -490,3 +490,32 @@ button.sh-d { cursor: pointer; } .sh-d.l1 { background: #cfe4d8; color: #245f45;
 .tb-ent{display:flex;align-items:center;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--border-light)}.tb-ent:last-child{border-bottom:0}
 .tb-ent-d{flex:1;min-width:0}.tb-ent-d b{display:block;font-size:.85rem;overflow-wrap:anywhere}
 .tb-amt{font-weight:800;font-size:.85rem;white-space:nowrap}.tb-amt.in{color:var(--success)}.tb-amt.out{color:var(--danger)}
+
+/* ---- Plan Outfit (Lemari) ---- */
+.mx-modal [data-once][hidden],.mx-modal [data-weekly][hidden]{display:none!important}
+.pl-day{padding:.65rem 0;border-top:1px solid var(--border-light)}.pl-day:first-of-type{border-top:0}
+.pl-day.now .pl-dh b{color:var(--primary)}
+.pl-dh{display:flex;align-items:baseline;gap:.5rem;margin-bottom:.35rem}
+.pl-pl{display:grid;gap:.4rem;margin-top:.3rem}
+.pl-pl .mx-row{flex-wrap:wrap}
+.pl-day + .pl-day{margin-top:0}
+
+/* ---- Wrapped (Laporan › Wrapped) ---- */
+.wr-ctl{display:grid;gap:.7rem}.wr-nav{justify-content:space-between;align-items:center}.wr-pl{font-size:1.05rem}
+.wr-stage{display:flex;justify-content:center;margin:.9rem 0}
+.wr-card{position:relative;width:100%;max-width:420px;border-radius:1.5rem;color:#fff;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.25);touch-action:pan-y;user-select:none}
+.wr-card::before{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.1)}
+.wr-bars{position:absolute;top:.7rem;left:.9rem;right:.9rem;display:flex;gap:4px;z-index:2}
+.wr-bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3)}.wr-bars i.done,.wr-bars i.cur{background:#fff}
+.wr-zone{position:absolute;top:0;bottom:0;width:50%;z-index:1;border:0;background:transparent;cursor:pointer;padding:0}.wr-zone.l{left:0}.wr-zone.r{right:0}
+.wr-in{position:relative;min-height:31rem;padding:2.2rem 1.4rem 1.4rem;display:flex;flex-direction:column;gap:.35rem}
+.wr-kick{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.wr-ic{font-size:3rem;line-height:1.1;margin-top:.3rem}
+.wr-in h3{margin:0;font-size:1.25rem;font-weight:800;color:#fff}
+.wr-big{font-size:clamp(2rem,11vw,3.4rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+.wr-sub{margin:0;font-size:.9rem;opacity:.92}
+.wr-rows{margin-top:auto;display:grid;gap:.35rem}
+.wr-row{display:flex;justify-content:space-between;gap:.6rem;padding:.45rem .7rem;border-radius:.7rem;background:rgba(255,255,255,.15);font-size:.82rem}
+.wr-row span{opacity:.92}.wr-row b{text-align:right;overflow-wrap:anywhere}
+.wr-btns{justify-content:center;flex-wrap:wrap}
+.wr-png{width:100%;border-radius:1rem;margin-bottom:.7rem}

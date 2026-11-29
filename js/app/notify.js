@@ -152,7 +152,7 @@ function build(data, prefsIn, now) {
 
     // 7c) Lemari: isi "Pakaian Hari Ini". Dilewati/dihapus bila outfit hari itu sudah dicatat.
     if (on('outfit') && data.wardrobe && data.wardrobe.count > 0) {
-        for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (i === 0 && data.wardrobe.todayN > 0) continue; push('outfit', 'fit:' + d, '👗 Pakai apa hari ini?', 'Catat outfit hari ini di Lemari', at(d, P.outfit.time), { g: 'lemari', sub: 'lm-hari' }); }
+        for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (i === 0 && data.wardrobe.todayN > 0) continue; const pn = data.wardrobe.planFor ? data.wardrobe.planFor(d) : []; push('outfit', 'fit:' + d, pn.length ? '👗 Rencana outfit hari ini' : '👗 Pakai apa hari ini?', pn.length ? pn.join(' + ') : 'Catat outfit hari ini di Lemari', at(d, P.outfit.time), { g: 'lemari', sub: 'lm-hari' }); }
     }
 
     // 8) Laporan mingguan (tidak punya kondisi "selesai": Stay hilang saat diketuk)
@@ -183,7 +183,7 @@ App.Notify = {
         const st = App.State, mod = k => (window.AppModules && AppModules.has(k)) ? AppModules.get(k) : null, d = mod('daily');
         const pr = mod('prayer'), wd = (window.AppModules && AppModules.api) ? AppModules.api('wardrobe') : null, ws = wd && wd.summary ? wd.summary() : null;
         return {
-            wardrobe: ws ? { count: ws.count || 0, todayN: (ws.today || []).length } : null,
+            wardrobe: ws ? { count: ws.count || 0, todayN: (ws.today || []).length, planFor: d => (wd.planFor ? wd.planFor(d) : []) } : null,
             prayer: pr ? { loc: pr.loc, days: pr.days } : null,
             paylaters: st.paylaters, recurring: st.recurring, transactions: st.transactions, tasks: (d && d.tasks) || [],
             kuliahTasks: (window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : [],
