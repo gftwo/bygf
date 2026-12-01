@@ -569,3 +569,34 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 @keyframes wrShift{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
 @keyframes wrFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){.wr-pop *,.wr-pop,.wr-hero,.wr-hero-ic{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.wr-bars i.cur b{animation:none;width:100%}}
+
+/* ---- Hari Penting (Tugas › Hari Penting) ---- */
+.ev-list{display:grid;gap:.5rem;margin-bottom:.8rem}
+.ev-card{display:flex;align-items:center;gap:.7rem;padding:.7rem .8rem;border:1px solid var(--border-light);border-radius:var(--radius-lg,1rem);background:var(--bg-surface)}
+.ev-ic{font-size:1.7rem;line-height:1}.ev-tx{flex:1;min-width:0;display:grid;gap:.1rem}.ev-tx b{overflow-wrap:anywhere}.ev-note{color:var(--text-muted)}
+.ev-bd{flex:none;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--bg-body);color:var(--text-muted);white-space:nowrap}
+.ev-card.soon .ev-bd{background:var(--primary-light);color:var(--primary)}
+.ev-card.now{border-color:var(--primary);background:linear-gradient(135deg,var(--primary-light),var(--bg-surface))}.ev-card.now .ev-bd{background:var(--primary);color:#fff;animation:evPulse 1.6s ease-in-out infinite}
+.ev-card.past{opacity:.6}
+.ev-past summary{cursor:pointer;color:var(--text-muted);font-size:.82rem;margin-bottom:.5rem}
+@keyframes evPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.ev-card.now .ev-bd{animation:none}}
+.hm-ev{display:flex;align-items:center;gap:.55rem;padding:.35rem 0;border-bottom:1px solid var(--border-light)}.hm-ev:last-child{border-bottom:0}
+.hm-ev b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.hm-ev em{font-style:normal;font-size:.78rem;color:var(--text-muted);white-space:nowrap}.hm-ev.now em{color:var(--primary);font-weight:700}
+
+/* ---- Bawaan / Packing list (Lemari › Bawaan) ---- */
+.pk-list{display:grid;gap:.6rem}.pk-top{display:flex;align-items:center;gap:.7rem}.pk-ic{font-size:1.6rem;line-height:1}.pk-nm{flex:1;min-width:0;display:grid}.pk-nm b{overflow-wrap:anywhere}
+.pk-list.full{border-color:#10b981}
+.pk-items{display:grid;gap:.15rem}
+.pk-row{display:flex;align-items:center;gap:.2rem}
+.pk-it{flex:1;min-width:0;display:flex;align-items:center;gap:.6rem;padding:.5rem .3rem;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:.6rem}
+.pk-it:hover{background:var(--bg-body)}.pk-it:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.pk-bx{flex:none;width:1.35rem;height:1.35rem;display:grid;place-items:center;border:2px solid var(--border-medium);border-radius:.4rem;font-size:.8rem;font-weight:800;color:#fff;transition:background .15s,border-color .15s,transform .15s}
+.pk-it.done .pk-bx{background:#10b981;border-color:#10b981;transform:scale(1.05)}.pk-it.done span:last-child{text-decoration:line-through;color:var(--text-muted)}
+.pk-x{opacity:.45}.pk-x:hover,.pk-x:focus-visible{opacity:1}
+.pk-add{display:flex;gap:.4rem}.pk-add .mx-input{flex:1}
+.pk-acts{flex-wrap:wrap}.pk-tpls{margin-top:.6rem;flex-wrap:wrap;justify-content:center}
+
+/* ---- Tabungan: rencana menuju target ---- */
+.tb-plan{display:grid;gap:.15rem;margin:.1rem 0 .5rem;padding:.5rem .65rem;border-radius:.7rem;background:var(--bg-body);font-size:.78rem;color:var(--text-muted);border-left:3px solid var(--border-medium)}
+.tb-plan.ok{border-left-color:#10b981}.tb-plan.warn{border-left-color:#f59e0b}.tb-plan.bad{border-left-color:#ef4444}.tb-plan.done{border-left-color:#10b981;color:#047857;font-weight:700}

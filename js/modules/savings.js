@@ -1,7 +1,8 @@
 /* ==========================================================================
    MODUL TABUNGAN (sub-tab Keuangan › Tabungan)
    Saldo tabungan berdiri sendiri: TIDAK masuk ke saldo Cash/Saldo, total saldo, Alokasi, Laporan, maupun widget.
-   Data: AppModules 'savings' = { pots: [{ id, name, icon, target, created, entries: [{ id, date, amount, note }] }] }
+   Data: AppModules 'savings' = { pots: [{ id, name, icon, target, due, created, entries: [{ id, date, amount, note }] }] }
+   - due (opsional, 'YYYY-MM-DD') = target tanggal; dipakai untuk "perlu setor berapa" dan proyeksi tercapai kapan (dari laju 30 hari terakhir).
    - amount > 0 = setor, amount < 0 = tarik. Saldo selalu dihitung dari jumlah entri (tidak disimpan terpisah → tidak bisa selisih).
    - Saldo awal dicatat sebagai entri pertama "Saldo awal".
    - entri.acc ('' | 'cash' | 'saldo:<dompet>') = akun asal/tujuan uang. Setor memotong akun itu, tarik menambahkannya (dipakai App.UI.getBalances lewat moves()).
@@ -17,6 +18,29 @@
     const root = () => document.getElementById('view-' + VIEW);
     const balance = p => p.entries.reduce((s, e) => s + e.amount, 0);
     const total = () => D().pots.reduce((s, p) => s + balance(p), 0);
+    const dayNo = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+    const diffDays = (a, b) => dayNo(b) - dayNo(a);
+    // Rencana menuju target (murni, bisa diuji): { tone: 'ok'|'warn'|'bad'|'done', lines: [teks] }; null bila tak ada target.
+    function plan(p, t) {
+        if (!p.target) return null; const bal = balance(p), left = p.target - bal;
+        if (left <= 0) return { tone: 'done', lines: ['🎉 Target tercapai'] };
+        const lines = [`Kurang ${fmtRp(left)}`]; let tone = 'ok';
+        const pace = p.entries.filter(e => e.note !== 'Saldo awal' && diffDays(e.date, t) >= 0 && diffDays(e.date, t) < 30).reduce((s, e) => s + e.amount, 0) / 30;   // laju bersih per hari
+        const eta = pace > 0 ? Math.ceil(left / pace) : null;
+        if (p.due) {
+            const days = diffDays(t, p.due);
+            if (days < 0) { tone = 'bad'; lines.push(`Lewat ${-days} hari dari target tanggal`); }
+            else if (days === 0) { tone = 'bad'; lines.push('Target tanggal hari ini'); }
+            else {
+                const perWeek = Math.ceil(left / (days / 7)), perMonth = Math.ceil(left / (days / 30.4));
+                lines.push(days >= 14 ? `Perlu ±${fmtRp(perWeek)}/minggu atau ±${fmtRp(perMonth)}/bulan (${days} hari lagi)` : `Perlu ±${fmtRp(Math.ceil(left / days))}/hari (${days} hari lagi)`);
+                if (eta != null && eta > days) tone = 'warn';
+            }
+        }
+        if (eta != null) { const when = Mx.addDays(t, eta); lines.push(`Laju 30 hari terakhir: tercapai ±${fmtDate(when, { day: 'numeric', month: 'short', year: 'numeric' })}${p.due && when > p.due ? ' (setelah target)' : p.due ? ' (tepat waktu)' : ''}`); }
+        else lines.push('Belum ada setoran 30 hari terakhir untuk memproyeksikan');
+        return { tone, lines };
+    }
     const ui = { open: new Set() }, ACC_KEY = 'bygf.tbAcc';
     const wallets = () => (window.App && App.UI && App.UI.SUB_WALLETS) || [];
     const accLabel = a => a === 'cash' ? '💵 Cash' : (w => w ? `${w.icon} ${w.label}` : '🪪 Saldo')(wallets().find(x => 'saldo:' + x.key === a));
@@ -32,7 +56,7 @@
             const ids = new Set();
             return {
                 id: String(p.id), name: String(p.name).slice(0, 40), icon: ICONS.includes(p.icon) ? p.icon : ICONS[0],
-                target: Math.max(0, Math.round(Number(p.target) || 0)), created: isDate(p.created) ? p.created : today(),
+                target: Math.max(0, Math.round(Number(p.target) || 0)), due: isDate(p.due) ? p.due : '', created: isDate(p.created) ? p.created : today(),
                 entries: arr(p.entries).filter(e => e && Number.isFinite(Number(e.amount)) && Math.round(Number(e.amount)) !== 0 && isDate(e.date))
                     .map(e => ({ id: String(e.id || uid()), date: e.date, amount: Math.round(Number(e.amount)), note: String(e.note || '').slice(0, 80), acc: /^(cash|saldo:[a-z]+)$/.test(e.acc || '') ? e.acc : '' }))
                     .filter(e => !ids.has(e.id) && ids.add(e.id))
@@ -51,8 +75,8 @@
     function potHTML(p) {
         const bal = balance(p), open = ui.open.has(p.id), pct = p.target ? Math.max(0, Math.min(100, Math.round(bal / p.target * 100))) : 0;
         const hist = p.entries.slice().sort((a, b) => b.date.localeCompare(a.date) || 0).slice(0, 60).map(e => `<div class="tb-ent"><div class="tb-ent-d"><b>${esc(e.note || (e.amount > 0 ? 'Setor' : 'Tarik'))}</b><span class="mx-muted mx-xs">${fmtDate(e.date)}${e.acc ? ` · ${e.amount > 0 ? 'dari' : 'ke'} ${esc(accLabel(e.acc))}` : ''}</span></div><span class="tb-amt ${e.amount > 0 ? 'in' : 'out'}">${e.amount > 0 ? '+' : '−'}${fmtRp(Math.abs(e.amount))}</span><button type="button" class="mx-icon" data-act="delent" data-id="${esc(p.id)}" data-eid="${esc(e.id)}" aria-label="Hapus catatan">🗑</button></div>`).join('');
-        return `<div class="mx-card tb-pot"><div class="tb-top"><span class="tb-ic" aria-hidden="true">${p.icon}</span><div class="tb-nm"><b>${esc(p.name)}</b>${p.target ? `<span class="mx-muted mx-xs">Target ${fmtRp(p.target)} · ${pct}%</span>` : ''}</div><button type="button" class="mx-icon" data-act="editpot" data-id="${esc(p.id)}" aria-label="Ubah ${esc(p.name)}">✎</button></div>
-        <div class="tb-bal">${fmtRp(bal)}</div>${p.target ? `<div class="mx-progress"><div style="width:${pct}%"></div></div>` : ''}
+        return `<div class="mx-card tb-pot"><div class="tb-top"><span class="tb-ic" aria-hidden="true">${p.icon}</span><div class="tb-nm"><b>${esc(p.name)}</b>${p.target ? `<span class="mx-muted mx-xs">Target ${fmtRp(p.target)} · ${pct}%${p.due ? ' · ' + fmtDate(p.due, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>` : ''}</div><button type="button" class="mx-icon" data-act="editpot" data-id="${esc(p.id)}" aria-label="Ubah ${esc(p.name)}">✎</button></div>
+        <div class="tb-bal">${fmtRp(bal)}</div>${p.target ? `<div class="mx-progress"><div style="width:${pct}%"></div></div>` : ''}${(pl => pl ? `<div class="tb-plan ${pl.tone}">${pl.lines.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '')(plan(p, today()))}
         <div class="mx-row"><button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="setor" data-id="${esc(p.id)}">+ Setor</button><button type="button" class="mx-btn mx-btn-sm" data-act="tarik" data-id="${esc(p.id)}"${bal > 0 ? '' : ' disabled'}>− Tarik</button><button type="button" class="mx-btn mx-btn-sm tb-hist" data-act="hist" data-id="${esc(p.id)}" aria-expanded="${open}">Riwayat (${p.entries.length}) ${open ? '▴' : '▾'}</button></div>
         ${open ? `<div class="tb-hl">${hist || '<p class="mx-muted mx-xs">Belum ada catatan.</p>'}</div>` : ''}</div>`;
     }
@@ -74,6 +98,7 @@
             <div class="mx-field"><label>Ikon</label><div class="mx-chips" data-icons>${ICONS.map(i => `<button type="button" class="mx-chip${i === ic ? ' on' : ''}" data-icon="${i}" aria-pressed="${i === ic}">${i}</button>`).join('')}</div></div>
             ${isNew ? `<div class="mx-field"><label for="tbInit">Saldo awal (opsional)</label>${moneyIn('tbInit', 'init', 0)}</div><div class="mx-field"><label for="tbInitAcc">Ambil saldo awal dari</label><select id="tbInitAcc" name="initacc" class="mx-input">${accOptions('', true)}</select></div>` : ''}
             <div class="mx-field"><label for="tbTarget">Target (opsional)</label>${moneyIn('tbTarget', 'target', p ? p.target : 0)}</div>
+            <div class="mx-field"><label for="tbDue">Target tanggal (opsional)</label><input id="tbDue" name="due" type="date" class="mx-input" value="${p ? p.due : ''}"><span class="mx-muted mx-xs">Diisi bersama target, kamu akan melihat perlu menabung berapa per minggu/bulan.</span></div>
             <p class="mx-err" data-err hidden></p>
             <div class="mx-foot">${isNew ? '' : '<button type="button" class="mx-btn mx-btn-danger" data-del>Hapus</button>'}<button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">Simpan</button></div></form>`,
             onMount: api => {
@@ -86,13 +111,14 @@
                     D().pots = D().pots.filter(x => x.id !== p.id); ui.open.delete(p.id); save(); api.close(); render(); Mx.toast('Tabungan dihapus');
                 });
                 f.addEventListener('submit', e => {
-                    e.preventDefault(); const name = f.elements.name.value.trim(), target = parseRp(f.elements.target.value);
+                    e.preventDefault(); const name = f.elements.name.value.trim(), target = parseRp(f.elements.target.value), due = f.elements.due.value;
                     if (!name) { err.textContent = 'Nama wajib diisi'; err.hidden = false; return; }
+                    if (due && !isDate(due)) { err.textContent = 'Tanggal target tidak valid'; err.hidden = false; return; }
                     if (isNew) {
-                        const init = parseRp(f.elements.init.value), np = { id: uid(), name, icon, target, created: today(), entries: [] };
+                        const init = parseRp(f.elements.init.value), np = { id: uid(), name, icon, target, due: target ? due : '', created: today(), entries: [] };
                         if (init > 0) { const acc = f.elements.initacc.value; np.entries.push({ id: uid(), date: today(), amount: init, note: 'Saldo awal', acc }); rememberAcc(acc); }
                         D().pots.push(np);
-                    } else { const q = byId(D().pots, p.id); if (!q) return api.close(); q.name = name; q.icon = icon; q.target = target; }
+                    } else { const q = byId(D().pots, p.id); if (!q) return api.close(); q.name = name; q.icon = icon; q.target = target; q.due = target ? due : ''; }
                     save(); api.close(); render(); Mx.toast('Tabungan disimpan');
                 });
                 setTimeout(() => f.elements.name.focus(), 30);
@@ -147,6 +173,7 @@
         show() { render(); },
         refresh() { const r = root(); if (r && r.classList.contains('active') && !(document.activeElement && r.contains(document.activeElement))) render(); },
         isBusy() { return !!document.querySelector('.mx-overlay'); },
+        plan: (p, t) => plan(p, t || today()),
         summary: () => ({ total: total(), count: D().pots.length })
     });
 })();

@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v12.1.0**
+**Versi saat ini: v12.2.0**
 
 ---
 
@@ -14,7 +14,7 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
 - [Roadmap 5 Bulan ke Depan](#roadmap-5-bulan-ke-depan-desember-2026--april-2027)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -63,6 +63,16 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v12.2.0
+
+*Desember 2026*
+
+- **Lemari › Bawaan:** daftar bawaan dari templat (tas kuliah, bawaan harian, perjalanan sehari, menginap/liburan, olahraga, ibadah) atau kosong. Centang saat barang masuk tas, *Reset centang* untuk dipakai ulang, *Dari Plan Outfit* menambahkan pakaian yang direncanakan di tanggal daftar. Daftar bisa diberi tanggal.
+- **Tugas › Hari Penting:** hitung mundur sekali atau tiap tahun (tanggal asli disimpan, jadi "ke-N" terhitung; 29 Februari dirayakan 28 Februari di tahun biasa). Tiga hari terdekat (30 hari ke depan) tampil di Beranda.
+- **Tabungan:** *Target tanggal* opsional. Kartu menampilkan kekurangan, perlu menabung berapa per minggu/bulan, dan proyeksi tercapai kapan dari laju bersih 30 hari terakhir (saldo awal tidak dihitung sebagai laju). Data lama tetap kompatibel.
+- **Notifikasi:** *Hitung mundur hari penting* (H-n pada jam pilihan + hari-H; n 0–30) dan *Bawaan belum lengkap* (malam sebelum tanggal daftar + pagi hari-H; hilang saat semua dicentang). Keduanya Mati/Biasa/Stay.
+- Dua modul data baru (`events`, `packing`); data lama tidak berubah.
 
 ### v12.1.0
 

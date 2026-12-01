@@ -26,6 +26,8 @@ const DEFAULTS = {
     absen: { mode: 'normal' },                      // setelah kuliah selesai bila belum dicatat
     outfit: { mode: 'normal', time: '18:00' },      // isi Pakaian Hari Ini (Lemari)
     outfitPlan: { mode: 'normal', time: '07:00' },  // outfit hari ini yang sudah direncanakan di Plan Outfit
+    packing: { mode: 'normal', time: '20:00' },     // bawaan (daftar bertanggal) belum lengkap: malam sebelumnya & hari-H
+    events: { mode: 'normal', time: '08:00', lead: 3 },   // Hari Penting: H-lead dan hari-H
     sholat: { mode: 'normal' },                     // 30 menit setelah waktu sholat bila belum dicatat
     popupTugas: { mode: 'normal' },                 // popup tugas hari ini saat aplikasi dibuka
     popupBackup: { mode: 'normal' }                 // popup pengingat jurnal & backup
@@ -51,6 +53,7 @@ function mergePrefs(raw) {
     Object.keys(p).forEach(k => { if (p[k].time !== undefined && !hhmm(p[k].time)) p[k].time = DEFAULTS[k].time; });
     p.kuliah.minutes = Math.max(5, Math.min(180, parseInt(p.kuliah.minutes) || 30));
     p.weekly.day = Math.max(0, Math.min(6, parseInt(p.weekly.day) || 0));
+    { const l = parseInt(p.events.lead); p.events.lead = Number.isFinite(l) ? Math.max(0, Math.min(30, l)) : 3; }
     return p;
 }
 
@@ -160,6 +163,24 @@ function build(data, prefsIn, now) {
         for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (i === 0 && data.wardrobe.todayN > 0) continue; const pn = data.wardrobe.planFor ? data.wardrobe.planFor(d) : []; if (pn.length && on('outfitPlan')) continue; push('outfit', 'fit:' + d, pn.length ? '👗 Rencana outfit hari ini' : '👗 Pakai apa hari ini?', pn.length ? pn.join(' + ') : 'Catat outfit hari ini di Lemari', at(d, P.outfit.time), { g: 'lemari', sub: 'lm-hari' }); }
     }
 
+    // 7e) Bawaan: daftar bertanggal yang belum lengkap → malam sebelumnya & pagi hari-H. Hilang saat semua barang dicentang.
+    if (on('packing') && data.packing && data.packing.pending) {
+        data.packing.pending(todayISO, HORIZON_DAYS).forEach(l => {
+            const ent = 'pk:' + l.id, route = { g: 'lemari', sub: 'lm-bawaan' }, body = `Bawaan belum lengkap · ${l.done}/${l.total} sudah disiapkan`;
+            push('packing', `pk:${l.id}:${l.date}:eve`, `🧳 Besok: ${l.name}`, body, at(addDays(l.date, -1), P.packing.time), route, ent);
+            push('packing', `pk:${l.id}:${l.date}:day`, `🧳 Hari ini: ${l.name}`, body, at(l.date, '07:00'), route, ent);
+        });
+    }
+
+    // 7f) Hari Penting: H-n (jam pengaturan) dan hari-H. Berhenti sendiri setelah harinya lewat; Stay ikut hilang.
+    if (on('events') && data.events && data.events.upcoming) {
+        data.events.upcoming(todayISO, HORIZON_DAYS).forEach(ev => {
+            const ent = `ev:${ev.id}:${ev.date}`, route = { g: 'daily', sub: 'ev-hari' }, who = `${ev.icon || '📌'} ${ev.name}${ev.years ? ' · ke-' + ev.years : ''}`, lead = P.events.lead;
+            if (lead > 0 && addDays(ev.date, -lead) >= todayISO) push('events', `ev:${ev.id}:${ev.date}:lead`, `📌 ${lead} hari lagi`, who, at(addDays(ev.date, -lead), P.events.time), route, ent);
+            push('events', `ev:${ev.id}:${ev.date}:day`, '🎉 Hari ini!', who, at(ev.date, P.events.time), route, ent);
+        });
+    }
+
     // 8) Laporan mingguan (tidak punya kondisi "selesai": Stay hilang saat diketuk)
     if (on('weekly')) {
         for (let i = 0; i <= HORIZON_DAYS; i++) { const d = addDays(todayISO, i); if (at(d, '12:00').getDay() === P.weekly.day) push('weekly', 'wk:' + d, '📊 Laporan mingguan', 'Lihat ringkasan pemasukan & pengeluaran minggu ini', at(d, P.weekly.time), { g: 'laporan', sub: '' }); }
@@ -186,10 +207,13 @@ App.Notify = {
     popupOn(key) { return this.prefs()[key].mode !== 'off'; },   // popup di dalam aplikasi: 'popupTugas' | 'popupBackup'
     collect() {
         const st = App.State, mod = k => (window.AppModules && AppModules.has(k)) ? AppModules.get(k) : null, d = mod('daily');
+        const apiOf = k => (window.AppModules && AppModules.has(k) && AppModules.api) ? AppModules.api(k) : null, evA = apiOf('events'), pkA = apiOf('packing');
         const pr = mod('prayer'), wd = (window.AppModules && AppModules.api) ? AppModules.api('wardrobe') : null, ws = wd && wd.summary ? wd.summary() : null;
         return {
             wardrobe: ws ? { count: ws.count || 0, todayN: (ws.today || []).length, planFor: d => (wd.planFor ? wd.planFor(d) : []) } : null,
             prayer: pr ? { loc: pr.loc, days: pr.days } : null,
+            events: evA && evA.upcoming ? { upcoming: (t, n) => evA.upcoming(t, n) } : null,
+            packing: pkA && pkA.pending ? { pending: (t, n) => pkA.pending(t, n) } : null,
             paylaters: st.paylaters, recurring: st.recurring, transactions: st.transactions, tasks: (d && d.tasks) || [],
             kuliahTasks: (window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : [],
             classes: (window.KuliahPro && KuliahPro.upcomingClasses) ? KuliahPro.upcomingClasses(HORIZON_DAYS) : []
@@ -270,7 +294,9 @@ App.Notify = {
             row('absen', '✍️', 'Catat absen', 'Saat kuliah selesai · hilang saat absen dicatat'))}
         ${sec('👗', 'Lemari',
             row('outfitPlan', '🗓️', 'Outfit dari Plan hari ini', 'Muncul pagi bila ada plan · hilang saat outfit dicatat', tm('outfitPlan', 'time')) +
-            row('outfit', '👗', 'Isi outfit hari ini', 'Hilang saat Pakaian Hari Ini dicatat', tm('outfit', 'time')))}
+            row('outfit', '👗', 'Isi outfit hari ini', 'Hilang saat Pakaian Hari Ini dicatat', tm('outfit', 'time')) +
+            row('packing', '🧳', 'Bawaan belum lengkap', 'Daftar bertanggal · hilang saat semua dicentang', tm('packing', 'time')))}
+        ${sec('📌', 'Hari Penting', row('events', '📌', 'Hitung mundur hari penting', 'H-sekian dan hari-H', tm('events', 'time') + `<label class="ns-f">H- <input type="number" class="ns-in ns-num" min="0" max="30" data-nt="events.lead" value="${P.events.lead}"${dis('events')} aria-label="Berapa hari sebelumnya (0 = hanya hari-H)"> hari sebelumnya</label>`))}
         ${sec('🕌', 'Sholat', row('sholat', '🕌', 'Sudah sholat?', '30 menit setelah waktu masuk · hilang saat dicentang'))}
         ${sec('📱', 'Di dalam aplikasi',
             row('popupTugas', '📋', 'Popup tugas hari ini', 'Muncul saat aplikasi dibuka', '', true) +

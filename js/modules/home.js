@@ -60,6 +60,9 @@
         const wd = api('wardrobe'), op = wd && wd.planToday ? wd.planToday() : null;   // outfit yang direncanakan hari ini (Plan Outfit)
         const outfitCard = op ? card('hm-outfit', '👗 Outfit hari ini', `<div class="hm-outfit">${op.html}<div class="hm-main"><b>${esc(op.names.join(' + '))}</b><small>${op.done ? '✓ Sudah dicatat di Pakaian Hari Ini' : 'Sesuai Plan Outfit-mu'}</small></div></div>${op.done ? '' : '<button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-fn="wearplan">👚 Pakai sekarang</button>'}`, more('lemari', 'lm-plan', 'Plan')) : '';
 
+        const evA = api('events'), evs = evA && evA.upcoming ? evA.upcoming(today(), 30).slice(0, 3) : [];   // Hari Penting terdekat
+        const evCard = evs.length ? card('hm-events', '📌 Hari penting', evs.map(e => `<div class="hm-ev${e.left === 0 ? ' now' : ''}"><span aria-hidden="true">${e.icon}</span><b>${esc(e.name)}${e.years ? ` <small>ke-${e.years}</small>` : ''}</b><em>${e.left === 0 ? 'Hari ini 🎉' : e.left === 1 ? 'Besok' : e.left + ' hari'}</em></div>`).join(''), more('daily', 'ev-hari', 'Semua')) : '';
+
         const F = window.BYFun, fun = F ? (() => {
             const days = F.activityDays(), st = F.streak(days), sc = F.todayScore(), mood = F.MOODS[Math.min(4, sc.score)], stg = F.stage(days.size), nx = [[3, 'Anak Bybi'], [14, 'Bybi Remaja'], [45, 'Bybi Dewasa'], [120, 'Bybi Legenda']].find(x => x[0] > days.size);
             const badges = F.badgeList(), got = badges.filter(b => b.ok).length, tb = F.throwback();
@@ -76,6 +79,7 @@
         ${fun.bybi}
         <div class="hm-grid">
         ${outfitCard}
+        ${evCard}
         ${card('hm-fin', '💰 Keuangan', `<div class="hm-bal">${esc(bal || '—')}</div><small class="mx-muted">Saldo bersih</small><div class="hm-two"><div><span class="hm-in">⬆ ${esc(Mx.fmtRp(fin.in))}</span><small>masuk bulan ini</small></div><div><span class="hm-out">⬇ ${esc(Mx.fmtRp(fin.out))}</span><small>keluar bulan ini</small></div></div>`, more('keuangan', 'input', 'Buka'))}
         ${card('hm-jr', '📔 Jurnal hari ini', jr)}
         ${card('hm-kuliah', '🎓 Kuliah hari ini', kuliahBody, more('kuliah', 'kuliah', 'Jadwal'))}

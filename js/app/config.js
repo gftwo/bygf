@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.2.0', date: 'Desember 2026', items: [
+            'Lemari › Bawaan (baru): daftar barang yang harus dibawa dari templat (tas kuliah, perjalanan, olahraga, ibadah, dll.), centang saat dimasukkan ke tas, reset untuk dipakai ulang, dan tombol "Dari Plan Outfit" untuk menambah pakaian yang sudah direncanakan',
+            'Tugas › Hari Penting (baru): hitung mundur ulang tahun, anniversary, ujian, dan hari lain (sekali atau tiap tahun, lengkap dengan "ke-N"); tampil juga di kartu Beranda',
+            'Tabungan: target tanggal opsional; app menghitung perlu menabung berapa per minggu/bulan dan memproyeksikan kapan target tercapai dari laju 30 hari terakhir',
+            'Setelan › Notifikasi: pengingat baru "Hitung mundur hari penting" (H-sekian dan hari-H, jam dan jumlah hari bisa diatur) serta "Bawaan belum lengkap" (malam sebelum tanggal daftar), keduanya Mati / Biasa / Stay'
+        ] },
         { version: 'v12.1.0', date: 'November 2026', items: [
             'Wrapped: pilih periode sendiri (bulan apa saja, tahun, atau Semua waktu), lalu tekan Putar; kilas balik tampil sebagai popup beranimasi dengan perpindahan kartu, angka berhitung naik, jeda/lanjut, geser, dan simpan gambar',
             'Plan Outfit kini berupa kalender bulanan: tanggal yang punya rencana menampilkan paduan pakaiannya; ketuk tanggal untuk melihat, menambah, atau mengubah rencana',
