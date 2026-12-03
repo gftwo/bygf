@@ -588,11 +588,14 @@ App.UI = {
     },
     // Rute lama (pencarian, notifikasi, Beranda) ke sub-tab Catatan Kuliah yang kini ada di dalam sub-tab "Catatan"
     SubAlias: { 'ck-dashboard': 'ck-home', 'ck-catat': 'ck-home', 'ck-rangkuman': 'ck-home', 'ck-arsip': 'ck-home',
-        'mk-jadwal': 'mk-today', 'mk-catat': 'mk-today', 'mk-statistik': 'mk-today', 'mk-extra': 'mk-today' },
+        'mk-jadwal': 'mk-today', 'mk-catat': 'mk-today', 'mk-statistik': 'mk-today', 'mk-extra': 'mk-today',
+        'lm-cuci': 'lm-lemari', 'lm-plan': 'lm-padu', 'lm-riwayat': 'lm-hari' },
     switchTab(id, btn, inner) {
         if (this.SubAlias[id]) { inner = id; id = this.SubAlias[id]; }
         document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
         document.getElementById('view-'+id).classList.add('active');
+        if (!btn || btn.id !== 'subtab-' + id) btn = document.getElementById('subtab-' + id) || btn;
+        if (inner && id.startsWith('lm-') && window.AppModules && AppModules.api('wardrobe') && AppModules.api('wardrobe').openInner) AppModules.api('wardrobe').openInner(inner);
         if (btn) {
             const container = btn.closest('.side-nav') || btn.closest('.sub-tab-strip');
             if (container) container.querySelectorAll('.active').forEach(b => b.classList.remove('active'));
@@ -617,7 +620,7 @@ App.UI = {
         kuliah: { subs: [{ id: 'kuliah', icon: '🎓', label: 'Kuliah' }, { id: 'ck-home', icon: '📓', label: 'Catatan' }] },
         daily: { subs: [{ id: 'daily-home', icon: '🗓️', label: 'Tugas' }, { id: 'daily-kalender', icon: '📅', label: 'Kalender' }, { id: 'ev-hari', icon: '📌', label: 'Hari Penting' }] },
         makan: { subs: [{ id: 'mk-today', icon: '🍽️', label: 'Hari Ini' }, { id: 'mk-riwayat', icon: '🍜', label: 'Riwayat' }] },
-        lemari: { subs: [{ id: 'lm-lemari', icon: '👗', label: 'Cek Lemari' }, { id: 'lm-padu', icon: '🧩', label: 'Padu Padan' }, { id: 'lm-plan', icon: '🗓️', label: 'Plan Outfit' }, { id: 'lm-bawaan', icon: '🧳', label: 'Bawaan' }, { id: 'lm-hari', icon: '📅', label: 'Hari Ini' }, { id: 'lm-cuci', icon: '🧺', label: 'Cuci' }, { id: 'lm-riwayat', icon: '📊', label: 'Riwayat' }] },
+        lemari: { subs: [{ id: 'lm-lemari', icon: '👗', label: 'Lemari' }, { id: 'lm-padu', icon: '🧩', label: 'Outfit' }, { id: 'lm-hari', icon: '📅', label: 'Harian' }, { id: 'lm-bawaan', icon: '🧳', label: 'Bawaan' }] },
         sholat: { get subs() { const r = window.AppModules && AppModules.api('prayer'); return [{ id: 'sh-hari', icon: '🕌', label: 'Hari Ini' }, ...(r && r.inRamadan && r.inRamadan() ? [{ id: 'sh-ramadan', icon: '🌙', label: 'Ramadan' }] : []), { id: 'sh-sunnah', icon: '🌿', label: 'Sunnah & Puasa' }, { id: 'sh-qadha', icon: '⚖️', label: 'Qadha' }, { id: 'sh-rekap', icon: '📊', label: 'Rekap' }, { id: 'sh-capaian', icon: '🏅', label: 'Capaian' }]; } },
         notes: { subs: [{ id: 'jr-today', icon: '📔', label: 'Hari Ini' }, { id: 'jr-history', icon: '📖', label: 'Riwayat' }, { id: 'nt-list', icon: '🗒️', label: 'Catatan Bebas' }, { id: 'nt-dashboard', icon: '🏠', label: 'Ringkasan' }] },
         vault: { subs: [{ id: 'vault-home', icon: '🔐', label: 'Brankas' }] },

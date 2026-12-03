@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.3.0', date: 'Desember 2026', items: [
+            'Tab Lemari ditata ulang: 7 sub-tab dirapikan jadi 4 (Lemari, Outfit, Harian, Bawaan) dengan sakelar kecil di dalamnya (Koleksi | Cuci, Padu Padan | Plan, Hari Ini | Riwayat). Semua fitur lama tetap ada.',
+            'Koleksi lebih ringkas: 3 kolom foto, pencarian + urutan sejajar, kategori bisa digeser; Cuci menampilkan jumlah di sakelar dan "Masih aman" bisa dilipat.',
+            'Hari Ini: tombol Simpan catatan/Hapus kini di atas daftar pilihan dan grid lebih padat.',
+            'Riwayat gaya Riwayat Keuangan: dikelompokkan per tanggal beserta pakaian yang dipakai hari itu, navigasi bulan, cari pakaian, ketuk hari untuk mengubah. Statistik lama tetap ada di tombol "Statistik".'
+        ] },
         { version: 'v12.2.0', date: 'Desember 2026', items: [
             'Lemari › Bawaan (baru): daftar barang yang harus dibawa dari templat (tas kuliah, perjalanan, olahraga, ibadah, dll.), centang saat dimasukkan ke tas, reset untuk dipakai ulang, dan tombol "Dari Plan Outfit" untuk menambah pakaian yang sudah direncanakan',
             'Tugas › Hari Penting (baru): hitung mundur ulang tahun, anniversary, ujian, dan hari lain (sekali atau tiap tahun, lengkap dengan "ke-N"); tampil juga di kartu Beranda',

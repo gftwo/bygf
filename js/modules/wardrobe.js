@@ -134,10 +134,33 @@
     const autoMatkul = date => (window.KuliahPro && KuliahPro.classCount) ? KuliahPro.classCount(date) : 0;
 
     // ---------- state tampilan ----------
+    // 7 tampilan dikelompokkan jadi 3 tab induk (+ Bawaan di modul lain) dengan sakelar kecil di dalamnya.
+    // Id tampilan lama (lm-cuci, lm-plan, lm-riwayat) tetap dikenali lewat App.UI.SubAlias, jadi rute notifikasi/widget tidak berubah.
     const VIEWS = { 'lm-lemari': renderLemari, 'lm-padu': renderPadu, 'lm-plan': renderPlan, 'lm-hari': renderHari, 'lm-cuci': renderCuci, 'lm-riwayat': renderRiwayat };
+    const PARENT = { 'lm-cuci': 'lm-lemari', 'lm-plan': 'lm-padu', 'lm-riwayat': 'lm-hari' };
+    const HOSTS = ['lm-lemari', 'lm-padu', 'lm-hari'];
+    const SEGS = { 'lm-lemari': [['lm-lemari', '👗', 'Koleksi'], ['lm-cuci', '🧺', 'Cuci']], 'lm-padu': [['lm-padu', '🧩', 'Padu Padan'], ['lm-plan', '🗓️', 'Plan']], 'lm-hari': [['lm-hari', '📅', 'Hari Ini'], ['lm-riwayat', '📊', 'Riwayat']] };
     const ui = { q: '', cat: '', sort: '', date: today(), sel: new Set(), manual: 'auto', dayLoaded: '' };
+    const rw = { mode: 'hari', m: today().slice(0, 7), q: '' };   // Riwayat: tampilan, bulan, pencarian
     let current = 'lm-lemari', detail = null;
-    const rerender = () => { const f = VIEWS[current]; if (f && root(current)) f(); updateBadge(); };
+    const hostOf = v => PARENT[v] || v;
+    const rerender = () => { const f = VIEWS[current]; if (f && root(hostOf(current))) f(); updateBadge(); };
+    // Pane tempat tiap tampilan digambar; sakelar (Koleksi | Cuci dst.) dibuat sekali lalu hanya diperbarui status aktifnya.
+    function host(view) {
+        const pid = hostOf(view), r = root(pid); if (!r) return null;
+        const segs = SEGS[pid], washN = D().items.filter(needsWash).length;
+        if (!r.querySelector(':scope > .lm-pane')) r.innerHTML = `<div class="lm-seg" role="tablist" aria-label="Bagian">${segs.map(([id, ic, lb]) => `<button type="button" role="tab" class="lm-seg-b" data-act="inner" data-v="${id}"><span aria-hidden="true">${ic}</span> ${lb}<i class="lm-seg-n" data-n="${id}"></i></button>`).join('')}</div><div class="lm-pane"></div>`;
+        r.querySelectorAll('.lm-seg-b').forEach(b => { const on = b.dataset.v === view; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+        const nb = r.querySelector('.lm-seg-n[data-n="lm-cuci"]'); if (nb) { nb.textContent = washN ? String(washN) : ''; nb.hidden = !washN; }
+        return r.querySelector(':scope > .lm-pane');
+    }
+    function go(v) {   // pindah ke tampilan v (juga lintas tab induk)
+        App.UI.switchTab(v, document.getElementById('subtab-' + hostOf(v)));
+    }
+    let pending = '';   // tampilan dalam yang diminta rute; dipakai sekali oleh show()
+    function openInner(v) {   // dipanggil App.UI.switchTab bila rute memakai id tampilan lama (mis. 'lm-plan')
+        if (!VIEWS[v]) return; pending = v;
+    }
 
     function updateBadge() {
         const n = D().items.filter(needsWash).length, b = document.getElementById('lmNavBadge');
@@ -160,14 +183,13 @@
 
     // ---------- Cek Lemari ----------
     function renderLemari() {
-        const r = root('lm-lemari'), S = D();
+        const r = host('lm-lemari'), S = D();
         const chips = `<button type="button" class="mx-chip${ui.cat ? '' : ' on'}" data-act="cat" data-c="">Semua (${S.items.length})</button>` + S.cats.map(c => `<button type="button" class="mx-chip${ui.cat === c.id ? ' on' : ''}" data-act="cat" data-c="${esc(c.id)}">${c.emoji} ${esc(c.name)} (${S.items.filter(i => i.cat === c.id).length})</button>`).join('');
-        const sorts = [['', 'Urutan input'], ['nama', 'Nama A–Z'], ['sering', 'Paling sering dipakai'], ['kotor', 'Paling kotor'], ['lama', 'Paling lama tak dipakai']];
-        r.innerHTML = `<div class="mx-head"><div><h2>Lemari</h2></div><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="cats">🏷️ Kategori</button><button type="button" class="mx-btn mx-btn-primary" data-act="add">＋ Tambah barang</button></div></div>
+        const sorts = [['', 'Urut: input'], ['nama', 'Nama A–Z'], ['sering', 'Paling sering'], ['kotor', 'Paling kotor'], ['lama', 'Lama tak dipakai']];
+        r.innerHTML = `<div class="lm-head"><span class="lm-count"><b>${S.items.length}</b> barang</span><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="cats">🏷️ Kategori</button><button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="add">＋ Tambah</button></div></div>
         ${seedBanner()}<div id="lmBanner">${washBanner()}</div>
-        <div class="mx-card"><input id="lmQ" type="search" class="mx-input" placeholder="🔍 Cari nama barang…" aria-label="Cari barang" value="${esc(ui.q)}">
-        <div class="mx-chips lm-chips">${chips}</div>
-        <div class="lm-sort"><label for="lmSort" class="mx-muted mx-xs">Urutkan</label><select id="lmSort" class="mx-input">${sorts.map(([v, l]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
+        <div class="lm-tools"><input id="lmQ" type="search" class="mx-input" placeholder="🔍 Cari nama barang…" aria-label="Cari barang" value="${esc(ui.q)}"><select id="lmSort" class="mx-input" aria-label="Urutkan">${sorts.map(([v, l]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="mx-chips lm-chips lm-scroll">${chips}</div>
         <div id="lmGrid"></div>`;
         renderGrid();
     }
@@ -244,7 +266,7 @@
     }
 
     function renderPadu() {
-        const r = root('lm-padu'), S = D(), o = pd.o;
+        const r = host('lm-padu'), S = D(), o = pd.o;
         SLOT_KEYS.forEach(k => { if (o[k] && !ppById(o[k])) o[k] = null; });   // barang yang dihapus/diganti fotonya
         const top = ppById(o.top), openable = canOpen(top);
         if (!openable) o.open = false;
@@ -264,7 +286,7 @@
             ? `<button type="button" class="pd-th pd-none" aria-pressed="${!o[slot.id]}" data-act="ppick" data-s="${slot.id}" data-id="">Tanpa</button>` + list.map(i => `<button type="button" class="pd-th" aria-pressed="${o[slot.id] === i.id}" aria-label="${esc(i.name)}" title="${esc(i.name)}" data-act="ppick" data-s="${slot.id}" data-id="${esc(i.id)}"><img alt="" loading="lazy" decoding="async" src="${esc(i.photo)}"><span class="pd-nm">${esc(i.name)}</span></button>`).join('')
             : `<div class="mx-muted pd-empty">${all.length ? `Belum ada ${slot.label.toLowerCase()} di Lemari.` : 'Belum ada pakaian berfoto potongan. Impor pakaian bawaan dari banner di atas.'}</div>`;
         const saved = S.outfits.map(f => `<div class="pd-sv"><div class="pd-mini"><div class="pd-box" data-o="${esc(f.id)}">${stageHTML(f.o)}</div></div><b title="${esc(f.name)}">${esc(f.name)}</b><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="puse" data-id="${esc(f.id)}">Pakai</button><button type="button" class="mx-btn mx-btn-sm mx-btn-danger" data-act="pdel" data-id="${esc(f.id)}" aria-label="Hapus ${esc(f.name)}">Hapus</button></div></div>`).join('');
-        r.innerHTML = `<div class="mx-head"><div><h2>Padu Padan</h2></div></div>${seedBanner()}
+        r.innerHTML = `${seedBanner()}
         <div class="pd-wrap"><div class="pd-left"><div class="pd-stage"><div class="pd-box" id="pdStage" role="img" aria-label="Pratinjau outfit: ${esc(outfitNames(o).join(', ') || 'kosong')}">${stageHTML(o)}</div></div></div>
         <div class="pd-right"><div class="mx-card">
             ${openable ? `<div class="mx-row pd-openrow"><b>${top.pp.open === 'zip' ? 'Resleting' : 'Kancing'}</b><div class="pd-seg" role="group" aria-label="Buka atau tutup atasan"><button type="button" aria-pressed="${!o.open}" data-act="popen" data-v="0">Tertutup</button><button type="button" aria-pressed="${o.open}" data-act="popen" data-v="1">Terbuka</button></div></div>` : ''}
@@ -306,48 +328,77 @@
         const auto = autoMatkul(d); ui.manual = e && e.matkul !== auto ? String(Math.min(4, e.matkul)) : 'auto'; ui.dayLoaded = d;
     }
     function renderHari() {
-        const r = root('lm-hari'), S = D(), t = today(); if (ui.dayLoaded !== ui.date) openDay(ui.date);
+        const r = host('lm-hari'), S = D(), t = today(); if (ui.dayLoaded !== ui.date) openDay(ui.date);
         const auto = autoMatkul(ui.date), n = ui.manual === 'auto' ? auto : Number(ui.manual), e = S.log[ui.date];
         const groups = S.cats.map(c => ({ c, items: S.items.filter(i => i.cat === c.id) })).filter(g => g.items.length);
         const preview = [...ui.sel].map(itemById).filter(it => it && catOf(it.cat).washable).map(it => {
             const after = itemLoad(it) + (e && e.items.includes(it.id) ? 0 : wearLoad(it, n)); // sudah tercatat hari ini tidak dihitung dobel
             return `<div class="lm-row"><div class="lm-th">${thumb(it)}</div><div class="lm-grow"><b>${esc(it.name)}</b><span class="mx-muted mx-xs">setelah ini: ${Math.min(100, Math.round(after / THRESH * 100))}% kotor</span></div>${after >= THRESH ? '<span class="lm-tag lm-tag-s">Cuci</span>' : ''}</div>`;
         }).join('');
-        r.innerHTML = `<div class="mx-head"><div><h2>Pakaian hari ini</h2></div></div>
-        <div class="mx-card"><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="prevd" aria-label="Hari sebelumnya">‹</button><input type="date" id="lmDate" class="mx-input lm-date" value="${ui.date}" max="${t}"><button type="button" class="mx-btn mx-btn-sm" data-act="nextd" aria-label="Hari berikutnya"${ui.date >= t ? ' disabled' : ''}>›</button>${e ? '<b class="lm-saved">Sudah tercatat</b>' : ''}</div>
+        const actions = `<div class="mx-row lm-act"><span class="mx-muted mx-xs lm-push">${ui.sel.size} dipilih</span>${e ? '<button type="button" class="mx-btn mx-btn-sm mx-btn-danger" data-act="delday">Hapus catatan</button>' : ''}<button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="saveday"${ui.sel.size ? '' : ' disabled'}>Simpan catatan</button></div>`;
+        r.innerHTML = `<div class="mx-card"><div class="mx-row"><button type="button" class="mx-btn mx-btn-sm" data-act="prevd" aria-label="Hari sebelumnya">‹</button><input type="date" id="lmDate" class="mx-input lm-date" value="${ui.date}" max="${t}"><button type="button" class="mx-btn mx-btn-sm" data-act="nextd" aria-label="Hari berikutnya"${ui.date >= t ? ' disabled' : ''}>›</button>${e ? '<b class="lm-saved">Sudah tercatat</b>' : ''}</div>
         <div class="mx-field lm-matkul"><label for="lmMatkul">Matkul hari ini (dari jadwal Kuliah: ${auto})</label><select id="lmMatkul" class="mx-input"><option value="auto"${ui.manual === 'auto' ? ' selected' : ''}>Otomatis (${auto} matkul)</option>${[0, 1, 2, 3, 4].map(k => `<option value="${k}"${String(ui.manual) === String(k) ? ' selected' : ''}>${k === 4 ? '4+' : k} matkul</option>`).join('')}</select></div></div>
-        <div class="mx-card"><div class="mx-row"><h3>Pilih yang dipakai</h3><span class="mx-muted mx-xs lm-push">${ui.sel.size} dipilih</span></div>
-        ${groups.length ? groups.map(g => `<div class="lm-gh"><b>${g.c.emoji} ${esc(g.c.name)}</b>${g.c.washable ? '' : '<span class="mx-muted mx-xs">· tidak dihitung cuci</span>'}</div><div class="lm-grid">${g.items.map(i => itemCard(i, 'pick')).join('')}</div>`).join('') : Mx.empty('👗', 'Lemari masih kosong', 'Tambah barang dulu di Cek Lemari.')}</div>
+        <div class="mx-card"><h3>Pilih yang dipakai</h3>${actions}
+        ${groups.length ? groups.map(g => `<div class="lm-gh"><b>${g.c.emoji} ${esc(g.c.name)}</b>${g.c.washable ? '' : '<span class="mx-muted mx-xs">· tidak dihitung cuci</span>'}</div><div class="lm-grid pick">${g.items.map(i => itemCard(i, 'pick')).join('')}</div>`).join('') : Mx.empty('👗', 'Lemari masih kosong', 'Tambah barang dulu di Cek Lemari.')}</div>
         ${preview ? `<div class="mx-card"><h3>Pengaruh ke tingkat kotor</h3>${preview}</div>` : ''}
         <div class="mx-row"><button type="button" class="mx-btn mx-btn-primary" data-act="saveday"${ui.sel.size ? '' : ' disabled'}>Simpan catatan</button>${e ? '<button type="button" class="mx-btn mx-btn-danger" data-act="delday">Hapus catatan hari ini</button>' : ''}</div>`;
     }
 
     // ---------- Cuci ----------
     function renderCuci() {
-        const r = root('lm-cuci'), S = D();
+        const r = host('lm-cuci'), S = D();
         const wash = S.items.filter(needsWash), alm = S.items.filter(isAlmost);
         const ok = S.items.filter(i => catOf(i.cat).washable && !needsWash(i) && !isAlmost(i));
         const row = (it, cls) => { const p = Math.min(100, Math.round(itemLoad(it) / THRESH * 100)), lw = lastWorn(it.id); return `<div class="lm-row"><div class="lm-th">${thumb(it)}</div><div class="lm-grow"><b>${esc(it.name)}</b><div class="lm-bar ${cls}"><i style="width:${p}%"></i></div><span class="mx-muted mx-xs">${p}% kotor · terakhir dipakai ${lw ? fmtShort(lw) : '—'}</span></div><button type="button" class="mx-btn mx-btn-sm" data-act="wash" data-id="${esc(it.id)}">Sudah dicuci</button></div>`; };
-        r.innerHTML = `<div class="mx-head"><div><h2>🧺 Cuci</h2></div></div>
-        <div class="mx-card"><div class="mx-row"><h3>Waktunya dicuci</h3>${wash.length ? '<button type="button" class="mx-btn mx-btn-primary mx-btn-sm lm-push" data-act="washall">Cuci semua</button>' : ''}</div>${wash.length ? wash.map(i => row(i, 'd')).join('') : Mx.empty('✨', 'Semua masih bersih', 'Belum ada yang waktunya dicuci.')}</div>
-        ${alm.length ? `<div class="mx-card"><h3>Hampir waktunya dicuci</h3>${alm.map(i => row(i, 'w')).join('')}</div>` : ''}
-        <div class="mx-card"><h3>Masih aman (${ok.length})</h3>${ok.length ? ok.map(i => row(i, '')).join('') : '<p class="mx-muted">—</p>'}</div>`;
+        r.innerHTML = `<div class="mx-card"><div class="mx-row"><h3>Waktunya dicuci${wash.length ? ` (${wash.length})` : ''}</h3>${wash.length ? '<button type="button" class="mx-btn mx-btn-primary mx-btn-sm lm-push" data-act="washall">Cuci semua</button>' : ''}</div>${wash.length ? wash.map(i => row(i, 'd')).join('') : Mx.empty('✨', 'Semua masih bersih', 'Belum ada yang waktunya dicuci.')}</div>
+        ${alm.length ? `<div class="mx-card"><h3>Hampir waktunya dicuci (${alm.length})</h3>${alm.map(i => row(i, 'w')).join('')}</div>` : ''}
+        <details class="mx-card lm-fold"${wash.length || alm.length ? '' : ' open'}><summary><h3>Masih aman (${ok.length})</h3></summary>${ok.length ? ok.map(i => row(i, '')).join('') : '<p class="mx-muted">—</p>'}</details>`;
     }
 
     // ---------- Riwayat ----------
+    // Mode "Per hari": daftar per tanggal seperti Riwayat Keuangan (tiap hari memuat pakaian yang dipakai). Mode "Statistik": ringkasan lama.
+    const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const monthLabel = ym => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+    const dayHead = (d, t) => d === t ? 'Hari ini' : d === addDays(t, -1) ? 'Kemarin' : Mx.fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: d.slice(0, 4) === t.slice(0, 4) ? undefined : 'numeric' });
     function renderRiwayat() {
-        const r = root('lm-riwayat'), S = D(), t = today(), dates = Object.keys(S.log).sort().reverse();
-        const un = unusedItems(), out = outfitSuggestions(), since30 = addDays(t, -29);
+        const r = host('lm-riwayat'); if (!r) return;
+        r.innerHTML = `<div class="mx-chips rw-modes" role="group" aria-label="Tampilan riwayat">${[['hari', '📅 Per hari'], ['stat', '📊 Statistik']].map(([k, l]) => `<button type="button" class="mx-chip${rw.mode === k ? ' on' : ''}" aria-pressed="${rw.mode === k}" data-act="rwmode" data-k="${k}">${l}</button>`).join('')}</div>${rw.mode === 'stat' ? riwayatStat() : riwayatHari()}`;
+        if (rw.mode !== 'stat') renderRwList();
+    }
+    function riwayatHari() {
+        const S = D(), t = today(), dates = Object.keys(S.log).sort(), first = (dates[0] || t).slice(0, 7), cur = t.slice(0, 7);
+        if (rw.m > cur) rw.m = cur; if (rw.m < first) rw.m = first;
+        return `<div class="rw-nav"><button type="button" class="mx-btn mx-btn-sm" data-act="rwmon" data-n="-1" aria-label="Bulan sebelumnya"${rw.m <= first ? ' disabled' : ''}>‹</button><b class="rw-title">${monthLabel(rw.m)}</b><button type="button" class="mx-btn mx-btn-sm" data-act="rwmon" data-n="1" aria-label="Bulan berikutnya"${rw.m >= cur ? ' disabled' : ''}>›</button></div>
+        <input id="rwQ" type="search" class="mx-input rw-q" placeholder="🔍 Cari pakaian di semua riwayat…" aria-label="Cari pakaian di riwayat" value="${esc(rw.q)}">
+        <div id="rwList"></div>`;
+    }
+    function renderRwList() {
+        const box = document.getElementById('rwList'); if (!box) return;
+        const S = D(), t = today(), q = rw.q.trim().toLowerCase(), nameOf = id => { const it = itemById(id); return it ? it.name : ''; };
+        let dates = Object.keys(S.log).sort().reverse();
+        if (q) dates = dates.filter(d => S.log[d].items.some(id => nameOf(id).toLowerCase().includes(q)));
+        else dates = dates.filter(d => d.startsWith(rw.m + '-'));
+        if (!dates.length) { box.innerHTML = Mx.empty('📅', q ? 'Tidak ada yang cocok' : 'Belum ada catatan bulan ini', q ? 'Coba nama pakaian lain.' : 'Catat di Harian › Hari Ini, atau ketuk 👚 di Koleksi.'); return; }
+        const counts = {}; let worn = 0; dates.forEach(d => S.log[d].items.forEach(id => { if (itemById(id)) { worn++; counts[id] = (counts[id] || 0) + 1; } }));
+        const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0], topIt = top && itemById(top[0]);
+        const stats = `<div class="mx-stats rw-stats"><div class="mx-stat"><span>${q ? 'Hari cocok' : 'Hari tercatat'}</span><b>${dates.length}</b></div><div class="mx-stat"><span>Pakaian dipakai</span><b>${worn}×</b></div><div class="mx-stat"><span>Paling sering</span><b class="rw-top" title="${topIt ? esc(topIt.name) : ''}">${topIt ? esc(topIt.name) : '—'}</b></div></div>`;
+        const day = d => {
+            const e = S.log[d], its = e.items.map(id => ({ id, it: itemById(id) }));
+            const chips = its.map(x => x.it ? `<span class="rw-it"><span class="lm-th rw-th">${thumb(x.it)}</span><span class="rw-nm">${esc(x.it.name)}</span></span>` : '<span class="rw-it gone"><span class="lm-th rw-th">🗑️</span><span class="rw-nm">(dihapus)</span></span>').join('');
+            return `<section class="rw-day"><div class="rw-dh"><span class="rw-dt">${esc(dayHead(d, t))}</span><span class="rw-dm">${e.items.length} pakaian${e.matkul ? ` · ${e.matkul} matkul` : ''}</span></div>
+            <button type="button" class="rw-card" data-act="openday" data-d="${d}" aria-label="Ubah catatan ${esc(fmtDay(d))}"><div class="rw-items">${chips}</div><span class="rw-go" aria-hidden="true">✎</span></button></section>`;
+        };
+        box.innerHTML = stats + dates.map(day).join('');
+    }
+    function riwayatStat() {
+        const S = D(), dates = Object.keys(S.log), un = unusedItems(), out = outfitSuggestions(), since30 = addDays(today(), -29);
         const freq = S.items.map(i => ({ i, n: wearCount(i.id, since30) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 6);
-        const nameOf = id => { const it = itemById(id); return it ? esc(it.name) : '(dihapus)'; };
         const outfitHtml = out.length ? out.slice(0, 5).map((o, k) => `<div class="lm-row"><div class="lm-grow"><div class="lm-outfit">${o.ids.map(id => `<span class="lm-th" title="${esc(itemById(id).name)}">${thumb(itemById(id))}</span>`).join('')}</div><span class="mx-muted mx-xs">${o.ids.map(id => esc(itemById(id).name)).join(' + ')} · dipakai ${o.n}×</span></div><button type="button" class="mx-btn mx-btn-sm" data-act="useoutfit" data-k="${k}">Pakai hari ini</button></div>`).join('')
             : Mx.empty('🧩', 'Belum ada kombinasi favorit', 'Kombinasi yang sama dipakai minimal 2 kali akan muncul di sini.');
-        r.innerHTML = `<div class="mx-head"><div><h2>Riwayat</h2></div></div>
-        <div class="mx-stats"><div class="mx-stat"><span>Hari tercatat</span><b>${dates.length}</b></div><div class="mx-stat"><span>Waktunya cuci</span><b>${S.items.filter(needsWash).length}</b></div><div class="mx-stat"><span>Lama tak dipakai</span><b>${un.length}</b></div></div>
+        return `<div class="mx-stats"><div class="mx-stat"><span>Hari tercatat</span><b>${dates.length}</b></div><div class="mx-stat"><span>Waktunya cuci</span><b>${S.items.filter(needsWash).length}</b></div><div class="mx-stat"><span>Lama tak dipakai</span><b>${un.length}</b></div></div>
         <div class="mx-card"><h3>🧩 Padu padan favorit</h3>${outfitHtml}</div>
         <div class="mx-card"><h3>🔁 Paling sering dipakai (30 hari)</h3>${freq.length ? freq.map(x => `<div class="lm-row"><div class="lm-th">${thumb(x.i)}</div><div class="lm-grow"><b>${esc(x.i.name)}</b></div><b>${x.n}×</b></div>`).join('') : '<p class="mx-muted">Belum ada data.</p>'}</div>
-        ${un.length ? `<div class="mx-card"><h3>💤 Lama tidak dipakai (≥ ${DAYS_UNUSED} hari / belum pernah)</h3>${un.map(x => `<div class="lm-row"><div class="lm-th">${thumb(x.it)}</div><div class="lm-grow"><b>${esc(x.it.name)}</b><span class="mx-muted mx-xs">${x.lw ? x.days + ' hari lalu' : 'belum pernah dicatat dipakai'}</span></div></div>`).join('')}</div>` : ''}
-        <div class="mx-card"><h3>📅 Riwayat harian</h3>${dates.length ? dates.slice(0, 30).map(d => { const e = S.log[d]; return `<div class="lm-row"><div class="lm-grow"><b>${fmtDay(d)}</b><span class="mx-muted mx-xs">${e.matkul} matkul · ${e.items.map(nameOf).join(', ')}</span></div><button type="button" class="mx-btn mx-btn-sm" data-act="openday" data-d="${d}">Ubah</button></div>`; }).join('') : Mx.empty('📅', 'Belum ada riwayat')}</div>`;
+        ${un.length ? `<div class="mx-card"><h3>💤 Lama tidak dipakai (≥ ${DAYS_UNUSED} hari / belum pernah)</h3>${un.map(x => `<div class="lm-row"><div class="lm-th">${thumb(x.it)}</div><div class="lm-grow"><b>${esc(x.it.name)}</b><span class="mx-muted mx-xs">${x.lw ? x.days + ' hari lalu' : 'belum pernah dicatat dipakai'}</span></div></div>`).join('')}</div>` : ''}`;
     }
 
     // ---------- modal: detail barang ----------
@@ -501,7 +552,7 @@
         return `<div class="pl-detail"><div class="pl-dh"><b>${dayLabel(d, t)}</b><span class="mx-muted mx-xs">${fmtDay(d)}</span></div>${blocks}${empty}${add}</div>`;
     }
     function renderPlan() {
-        const r = root('lm-plan'), S = D(), t = today(), todayLog = S.log[t] ? S.log[t].items : [];
+        const r = host('lm-plan'), S = D(), t = today(), todayLog = S.log[t] ? S.log[t].items : [];
         const [y, m] = pc.m.split('-').map(Number), lead = new Date(y, m - 1, 1).getDay(), dim = new Date(y, m, 0).getDate();
         if (!pc.d.startsWith(pc.m + '-')) pc.d = t.startsWith(pc.m + '-') ? t : pc.m + '-01';
         const cells = Array.from({ length: lead }, () => '<span class="pl-c pl-pad" aria-hidden="true"></span>').join('') + Array.from({ length: dim }, (_, i) => planCell(`${pc.m}-${p2(i + 1)}`, t)).join('');
@@ -602,7 +653,10 @@
         cats: openCats,
         detail: el => openDetail(el.dataset.id),
         edit: el => { const it = itemById(el.dataset.id); if (it) openItemForm(it); },
-        'goto-cuci': () => App.UI.switchTab('lm-cuci', document.getElementById('subtab-lm-cuci')),
+        inner: el => { if (VIEWS[el.dataset.v]) { current = el.dataset.v; rerender(); } },
+        'goto-cuci': () => go('lm-cuci'),
+        rwmode: el => { rw.mode = el.dataset.k === 'stat' ? 'stat' : 'hari'; renderRiwayat(); },
+        rwmon: el => { const [y, m] = rw.m.split('-').map(Number), d = new Date(y, m - 1 + (Number(el.dataset.n) || 0), 1); rw.m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; renderRiwayat(); },
         usetoday: el => {
             const it = itemById(el.dataset.id); if (!it) return;
             const t = today(), on = toggleWorn(t, it.id, autoMatkul(t));
@@ -628,26 +682,26 @@
             if (!(await Mx.confirm(`Tandai ${l.length} pakaian sudah dicuci?`))) return;
             l.forEach(i => { i.washedOn = today(); }); save(); rerender(); Mx.toast('Semua ditandai sudah dicuci');
         },
-        openday: el => { openDay(el.dataset.d); App.UI.switchTab('lm-hari', document.getElementById('subtab-lm-hari')); },
+        openday: el => { if (!isoOk(el.dataset.d)) return; openDay(el.dataset.d); go('lm-hari'); },
         useoutfit: el => {
             const o = outfitSuggestions()[Number(el.dataset.k)]; if (!o) return;
             ui.date = today(); ui.manual = 'auto'; ui.sel = new Set(o.ids); ui.dayLoaded = ui.date;
-            App.UI.switchTab('lm-hari', document.getElementById('subtab-lm-hari')); Mx.toast('Kombinasi dimuat — tekan Simpan catatan');
+            go('lm-hari'); Mx.toast('Kombinasi dimuat — tekan Simpan catatan');
         }
     };
 
     AppModules.register(KEY, {
-        label: 'Lemari', views: Object.keys(VIEWS), normalize, validate,
+        label: 'Lemari', views: HOSTS, normalize, validate,
         onChange() { updateBadge(); },
         summary() {   // dipakai widget homescreen: pakaian hari ini + yang waktunya dicuci
             const S = D(), e = S.log[today()], name = id => { const it = itemById(id); return it ? it.name : ''; };
             return { today: e ? e.items.map(name).filter(Boolean) : [], plan: planNames(today()), dirty: S.items.filter(needsWash).map(i => i.name), count: S.items.length };
         },
         init() {
-            Object.keys(VIEWS).forEach(v => {
+            HOSTS.forEach(v => {
                 const r = root(v); if (!r) return;
                 Mx.delegate(r, acts, {
-                    input: e => { if (e.target.id === 'lmQ') { ui.q = e.target.value; renderGrid(); } },
+                    input: e => { if (e.target.id === 'lmQ') { ui.q = e.target.value; renderGrid(); } if (e.target.id === 'rwQ') { rw.q = e.target.value; renderRwList(); } },
                     change: e => {
                         const id = e.target.id;
                         if (id === 'lmSort') { ui.sort = e.target.value; renderGrid(); }
@@ -659,9 +713,10 @@
             });
             updateBadge();
         },
-        show(v) { current = v; rerender(); },
+        show(v) { current = pending || v; pending = ''; rerender(); },
+        openInner,
         refresh() {
-            updateBadge(); const r = root(current);
+            updateBadge(); const r = root(hostOf(current));
             if (r && r.classList.contains('active') && !(document.activeElement && r.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { rerender(); refreshDetail(); }
         },
         isBusy() { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('.mx-modal')); },

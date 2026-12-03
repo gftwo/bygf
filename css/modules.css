@@ -600,3 +600,36 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 /* ---- Tabungan: rencana menuju target ---- */
 .tb-plan{display:grid;gap:.15rem;margin:.1rem 0 .5rem;padding:.5rem .65rem;border-radius:.7rem;background:var(--bg-body);font-size:.78rem;color:var(--text-muted);border-left:3px solid var(--border-medium)}
 .tb-plan.ok{border-left-color:#10b981}.tb-plan.warn{border-left-color:#f59e0b}.tb-plan.bad{border-left-color:#ef4444}.tb-plan.done{border-left-color:#10b981;color:#047857;font-weight:700}
+
+/* ===== v12.3 Lemari: tata letak ringkas (sakelar dalam, grid padat, riwayat per hari) ===== */
+.lm-seg { display: flex; gap: .3rem; padding: .25rem; margin-bottom: .8rem; background: var(--bg-body); border: 1px solid var(--border-light); border-radius: var(--radius-lg, 14px); }
+.lm-seg-b { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .55rem .5rem; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; transition: background .2s, color .2s; }
+.lm-seg-b.on { background: var(--primary); color: #fff; box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.15)); }
+.lm-seg-b:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lm-seg-n { font-style: normal; background: var(--danger); color: #fff; border-radius: 99px; font-size: .65rem; padding: .05rem .4rem; }
+.lm-seg-n[hidden], .lm-seg-n:empty { display: none; }
+.lm-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.lm-count { font-size: .9rem; color: var(--text-muted); } .lm-count b { color: var(--text-main, inherit); font-size: 1.1rem; }
+.lm-tools { display: flex; gap: .5rem; } .lm-tools input { flex: 1; min-width: 0; } .lm-tools select { width: auto; max-width: 42%; }
+.lm-scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .3rem; scrollbar-width: none; } .lm-scroll::-webkit-scrollbar { display: none; } .lm-scroll .mx-chip { flex: none; }
+.lm-grid { grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.lm-grid .lm-ph { font-size: 1.8rem; } .lm-grid .lm-nm { font-size: .74rem; padding: .35rem .4rem .05rem; } .lm-grid .lm-mt { font-size: .62rem; padding: 0 1.9rem .4rem .4rem; }
+.lm-grid .lm-qk { width: 1.6rem; height: 1.6rem; font-size: .8rem; right: .25rem; bottom: .25rem; }
+@media (min-width: 640px) { .lm-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .7rem; } .lm-grid .lm-nm { font-size: .85rem; } }
+.lm-grid.pick .lm-it { box-shadow: none; }
+.lm-act { margin: .4rem 0; position: sticky; top: 0; z-index: 3; background: var(--bg-surface); padding: .4rem 0; border-bottom: 1px solid var(--border-light); }
+.lm-fold > summary { cursor: pointer; list-style: none; } .lm-fold > summary::-webkit-details-marker { display: none; } .lm-fold > summary h3 { margin: 0; } .lm-fold > summary h3::before { content: '▸ '; } .lm-fold[open] > summary h3::before { content: '▾ '; }
+/* Riwayat per hari (mengikuti gaya Riwayat Keuangan) */
+.rw-modes { margin-bottom: .6rem; }
+.rw-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; } .rw-title { font-size: 1rem; }
+.rw-q { margin-bottom: .6rem; } .rw-stats { margin-bottom: .8rem; } .rw-top { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.rw-day { margin-bottom: 1rem; }
+.rw-dh { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding-bottom: .35rem; margin-bottom: .4rem; border-bottom: 1px solid var(--border-medium); }
+.rw-dt { font-weight: 700; } .rw-dm { font-size: .8rem; color: var(--text-muted); white-space: nowrap; }
+.rw-card { position: relative; display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: .6rem 2rem .6rem .6rem; cursor: pointer; }
+.rw-card:hover { border-color: var(--primary); } .rw-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rw-items { display: flex; flex-wrap: wrap; gap: .4rem; }
+.rw-it { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; background: var(--bg-body); border-radius: 99px; padding: .2rem .7rem .2rem .2rem; font-size: .8rem; }
+.rw-it.gone { opacity: .55; } .rw-th { width: 28px; height: 28px; border-radius: 50%; font-size: .9rem; } .rw-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
+.rw-go { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.lm-grid.pick .lm-ph { aspect-ratio: 5 / 4; }
