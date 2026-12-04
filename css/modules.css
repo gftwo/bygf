@@ -633,3 +633,7 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 .rw-it.gone { opacity: .55; } .rw-th { width: 28px; height: 28px; border-radius: 50%; font-size: .9rem; } .rw-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
 .rw-go { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
 .lm-grid.pick .lm-ph { aspect-ratio: 5 / 4; }
+
+/* ===== v12.4 Catat dengan Suara ===== */
+.vc-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 4.5rem; padding: .7rem .8rem; border: 1px solid var(--border-medium); border-radius: var(--radius-md); background: var(--bg-surface); color: inherit; font: inherit; }
+.vc-actions { display: flex; gap: .5rem; margin-top: .5rem; } .vc-actions .btn { flex: 1; }

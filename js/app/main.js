@@ -8,6 +8,7 @@ import './db.js';
 import './theme.js';
 import './quick-scan.js';
 import './quick-template.js';
+import './voice-input.js';
 import './backup.js';
 import './utils.js';
 import './ui.js';

@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.4.0', date: 'Desember 2026', items: [
+            'Catat dengan Suara (baru): tombol 🎤 Suara di Catat Transaksi. Ucapkan atau ketik, mis. "hari ini beli kopi 25 ribu pakai dana, transfer dari seabank ke gopay 500 ribu" — langsung jadi beberapa draf transaksi/transfer.',
+            'Pengurai bahasa Indonesia: paham angka (25 ribu, 25rb, 2,5 juta, dua puluh lima ribu), tanggal (hari ini, kemarin, 3 hari lalu, tanggal 5), akun (Cash, SeaBank, KromBank, GoPay, DANA, ShopeePay), masuk/keluar/transfer/top up/tarik tunai, dan kategori otomatis.',
+            'Selalu ada pratinjau: nominal, tanggal, akun, kategori, keterangan bisa diedit dan draf bisa dibuang; tidak ada yang tersimpan sebelum menekan Simpan. Nama bank yang tidak ada di aplikasi diberi peringatan.',
+            'Bila mikrofon browser tidak tersedia (mis. di APK), dikte lewat ikon 🎤 di keyboard HP lalu tekan Proses.'
+        ] },
         { version: 'v12.3.0', date: 'Desember 2026', items: [
             'Tab Lemari ditata ulang: 7 sub-tab dirapikan jadi 4 (Lemari, Outfit, Harian, Bawaan) dengan sakelar kecil di dalamnya (Koleksi | Cuci, Padu Padan | Plan, Hari Ini | Riwayat). Semua fitur lama tetap ada.',
             'Koleksi lebih ringkas: 3 kolom foto, pencarian + urutan sejajar, kategori bisa digeser; Cuci menampilkan jumlah di sakelar dan "Masih aman" bisa dilipat.',

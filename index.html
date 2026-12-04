@@ -62,7 +62,7 @@
     <link rel="stylesheet" href="css/home-popups.css">
     <link rel="stylesheet" href="css/kuliah.css">
     <link rel="stylesheet" href="css/reminder.css">
-    <link rel="stylesheet" href="css/modules.css?v=12.3.0">
+    <link rel="stylesheet" href="css/modules.css?v=12.4.0">
     <link rel="stylesheet" href="css/bygf-themes.css">
     <link rel="stylesheet" href="css/bygf-shell.css">
     <link rel="stylesheet" href="css/bygf-modules.css">
@@ -307,7 +307,10 @@
                         <div class="home-tx-icon-wrap">✍️</div>
                         <span>Catat Transaksi</span>
                     </div>
+                    <div style="display:flex; gap:.4rem; flex-wrap:wrap; justify-content:flex-end;">
                     <button type="button" class="btn btn-sm" style="background: var(--primary-light); color: var(--primary-dark); font-weight: 700;" onclick="App.QuickScan.open()">📸 Scan Mutasi</button>
+                    <button type="button" class="btn btn-sm" style="background: var(--primary-light); color: var(--primary-dark); font-weight: 700;" onclick="App.Voice.open()" aria-label="Catat dengan suara">🎤 Suara</button>
+                    </div>
                 </div>
                 <form id="txForm" onsubmit="App.Handlers.addTransaction(event)">
                     <!-- Type Toggle -->
@@ -707,7 +710,7 @@
 
                 <div style="text-align: center; margin-top: 2rem;">
                     <button type="button" class="text-xs font-bold" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:0.5rem;" onclick="App.UI.openChangelog()">📜 Lihat Riwayat Update</button>
-                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v12.3.0</p>
+                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v12.4.0</p>
                 </div>
             </div>
 
