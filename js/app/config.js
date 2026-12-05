@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.5.0', date: 'Desember 2026', items: [
+            'Dompet kustom: tambah dompet sendiri (mis. BCA, Jago, OVO) di Pengaturan › 👛 Dompet, lengkap dengan ikon. Bisa diubah namanya kapan saja.',
+            'Dompet baru otomatis muncul di semua tempat: Catat Transaksi, Transfer, Edit, Template Cepat, Filter Riwayat, Rincian Saldo, Sinkron Saldo, Tabungan, dan Catat Makanan.',
+            'Catat dengan Suara mengenali nama dompet kustom (mis. "transfer dari BCA ke DANA 500 ribu").',
+            'Aman untuk data lama: dompet bawaan tidak berubah dan dompet yang sudah dipakai transaksi tidak bisa dihapus (hanya diganti nama) agar saldo tidak bergeser.'
+        ] },
         { version: 'v12.4.0', date: 'Desember 2026', items: [
             'Catat dengan Suara (baru): tombol 🎤 Suara di Catat Transaksi. Ucapkan atau ketik, mis. "hari ini beli kopi 25 ribu pakai dana, transfer dari seabank ke gopay 500 ribu" — langsung jadi beberapa draf transaksi/transfer.',
             'Pengurai bahasa Indonesia: paham angka (25 ribu, 25rb, 2,5 juta, dua puluh lima ribu), tanggal (hari ini, kemarin, 3 hari lalu, tanggal 5), akun (Cash, SeaBank, KromBank, GoPay, DANA, ShopeePay), masuk/keluar/transfer/top up/tarik tunai, dan kategori otomatis.',

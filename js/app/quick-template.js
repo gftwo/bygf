@@ -8,7 +8,7 @@ App.QuickTemplate = {
         ).join('');
         box.innerHTML = chips + `<button type="button" class="qt-chip qt-chip-add" onclick="App.QuickTemplate.openManage()">+ Tambah</button>`;
     },
-    _subWalletLabels: { seabank: 'SeaBank', krombank: 'KromBank', gopay: 'GoPay', dana: 'DANA', shopeepay: 'ShopeePay' },
+    get _subWalletLabels() { return Object.fromEntries(App.UI.SUB_WALLETS.map(w => [w.key, w.label])); },
     openQuickAdd(idx) {
         const t = App.State.quickTemplates[idx]; if (!t) return;
         document.getElementById('qaTemplateId').value = idx;

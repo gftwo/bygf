@@ -77,15 +77,31 @@ App.UI = {
             else el.innerHTML = options;
         });
     },
-    SUB_WALLETS: [
+    // Dompet bawaan + dompet kustom (disimpan di settings.customWallets). Kunci dompet tidak pernah berubah agar data lama tetap cocok.
+    BUILTIN_WALLETS: [
         { key: 'seabank', icon: '🏦', label: 'SeaBank' },
         { key: 'krombank', icon: '🟣', label: 'KromBank' },
         { key: 'gopay', icon: '🟢', label: 'GoPay' },
         { key: 'dana', icon: '🔵', label: 'DANA' },
         { key: 'shopeepay', icon: '👛', label: 'ShopeePay' }
     ],
+    customWallets() { const a = App.State && App.State.settings && App.State.settings.customWallets; return Array.isArray(a) ? a.filter(w => w && typeof w.key === 'string' && w.key && w.label) : []; },
+    get SUB_WALLETS() { return [...this.BUILTIN_WALLETS, ...this.customWallets()]; },
+    walletLabel(key) { const w = this.SUB_WALLETS.find(x => x.key === key); return w ? w.label : key; },
+    walletZero() { const z = {}; this.SUB_WALLETS.forEach(w => { z[w.key] = 0; }); return z; },
+    walletOptions(selected) { return this.SUB_WALLETS.map(w => `<option value="${w.key}"${w.key === selected ? ' selected' : ''}>${w.icon} ${w.label}</option>`).join(''); },
+    // Isi ulang semua pilihan dompet di formulir (hanya bila daftar dompet berubah); pilihan yang sedang aktif dipertahankan.
+    fillWalletSelects() {
+        const sig = JSON.stringify(this.SUB_WALLETS); if (sig === this._walletSig) return; this._walletSig = sig;
+        ['txSubWallet', 'edit-sub-wallet', 'tfDariSub', 'tfKeSub', 'qtSubWallet'].forEach(id => {
+            const el = document.getElementById(id); if (!el) return; const prev = el.value;
+            el.innerHTML = this.walletOptions(); if ([...el.options].some(o => o.value === prev)) el.value = prev;
+        });
+        const f = document.getElementById('filterAccount');
+        if (f) { const prev = f.value; f.innerHTML = '<option value="">Semua Akun</option><option value="cash">💵 Cash</option><option value="saldo">🪪 Saldo Bank/E-Wallet (Semua)</option>' + this.SUB_WALLETS.map(w => `<option value="saldo:${w.key}">↳ ${w.icon} ${w.label}</option>`).join(''); if ([...f.options].some(o => o.value === prev)) f.value = prev; }
+    },
     getBalances() { // saldo cash, saldo total, dan saldo tiap sub-dompet (SeaBank = dompet bawaan)
-        const bal = { cash: 0, saldo: 0 }, sub = { gopay: 0, dana: 0, shopeepay: 0, seabank: 0, krombank: 0 };
+        const bal = { cash: 0, saldo: 0 }, sub = this.walletZero();
         App.State.transactions.forEach(t => {
             const amt = (t.pemasukan || 0) - (t.pengeluaran || 0);
             if (t.jenisAkun === 'cash') bal.cash += amt; else { bal.saldo += amt; sub[t.subWallet && sub.hasOwnProperty(t.subWallet) ? t.subWallet : 'seabank'] += amt; }
@@ -339,7 +355,7 @@ App.UI = {
         const countEl = document.getElementById('transferHistoryCount'); if (countEl) countEl.textContent = transfers.length;
         if (!transfers.length) { list.innerHTML = `<div class="text-center" style="padding:1.5rem 1rem;"><p class="text-sm text-muted">Belum ada riwayat transfer.</p></div>`; return; }
         list.innerHTML = transfers.map(tf => {
-            const subLabel = { gopay: 'GoPay', dana: 'DANA', shopeepay: 'ShopeePay', seabank: 'SeaBank', krombank: 'KromBank' };
+            const subLabel = Object.fromEntries(App.UI.SUB_WALLETS.map(w => [w.key, w.label]));
             const fromIcon = tf.dari === 'cash' ? '💵' : '🪪';
             const toIcon   = tf.ke   === 'cash' ? '💵' : '🪪';
             const fromName = tf.dari === 'cash' ? 'Cash' : ('Saldo' + (tf.dariSubWallet && subLabel[tf.dariSubWallet] ? ' ' + subLabel[tf.dariSubWallet] : ''));
@@ -361,6 +377,9 @@ App.UI = {
     },
     renderSettings() {
         if (App.State.isLoading) return;
+        this.fillWalletSelects();
+        const walletList = document.getElementById('settingsWalletList');
+        if (walletList) walletList.innerHTML = this.SUB_WALLETS.map(w => { const custom = this.customWallets().some(c => c.key === w.key); return `<div class="list-item" style="padding: 0.75rem 1rem;"><div class="item-left"><span class="item-icon" style="width:30px;height:30px;font-size:1rem;">${w.icon}</span> <span class="font-medium text-sm">${App.Utils.esc ? App.Utils.esc(w.label) : w.label}</span>${custom ? '' : '<span class="text-xs text-muted">bawaan</span>'}</div>${custom ? `<div style="display:flex; gap:.25rem;"><button class="btn btn-icon" style="background:none;" aria-label="Ubah dompet" onclick="App.Handlers.openWalletModal('${w.key}')">✏️</button><button class="btn btn-icon text-danger" style="background:none;" aria-label="Hapus dompet" onclick="App.Handlers.deleteWallet('${w.key}')">🗑️</button></div>` : ''}</div>`; }).join('');
         const catList = document.getElementById('settingsCatList');
         catList.innerHTML = App.State.customCategories.length ? App.State.customCategories.map(c => `
             <div class="list-item" style="padding: 0.75rem 1rem;">

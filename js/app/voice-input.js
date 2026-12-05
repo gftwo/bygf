@@ -80,7 +80,7 @@ App.Voice = {
     parse() {
         const text = document.getElementById('voiceText').value.trim();
         if (!text) return App.UI.showToast('Ucapkan atau ketik dulu ya', 'error');
-        this.drafts = parseVoice(text, { today: this.today(), categories: this.categories() });
+        this.drafts = parseVoice(text, { today: this.today(), categories: this.categories(), wallets: App.UI.customWallets() });
         if (!this.drafts.length) document.getElementById('voiceHint').textContent = 'Belum ada nominal yang terbaca. Sebutkan jumlahnya, mis. "25 ribu".';
         else document.getElementById('voiceHint').textContent = '';
         this.render();

@@ -105,10 +105,10 @@ function splitClauses(s) {
     return out;
 }
 
-function findAccounts(tokens) {
+function findAccounts(tokens, accounts) {
     const found = [];
     for (let i = 0; i < tokens.length; i++) {
-        for (const a of ACCOUNTS) {
+        for (const a of accounts) {
             let len = 0;
             for (const n of [2, 1]) { const w = tokens.slice(i, i + n).join(' '); const m = w.match(a.re); if (m && m.index === 0 && m[0].length === w.length) { len = n; break; } }
             if (!len) continue;
@@ -132,6 +132,9 @@ function categorize(text, categories) {
 
 export function parseVoice(text, opts = {}) {
     const today = opts.today, categories = opts.categories || [];
+    // Dompet kustom dikenali lewat namanya; disisipkan sebelum akun umum (BCA, bank, dst.) agar didahulukan.
+    const custom = (opts.wallets || []).filter(w => w && w.key && w.label).map(w => ({ v: 'saldo:' + w.key, re: new RegExp('\\b' + String(w.label).toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s?') + '\\b') }));
+    const accounts = [...ACCOUNTS.filter(a => !a.generic), ...custom, ...ACCOUNTS.filter(a => a.generic)];
     const drafts = []; let stickyDate = today;
     for (const clauseRaw of splitClauses(normalize(text))) {
         const { date, text: noDate } = extractDate(' ' + clauseRaw + ' ', today);
@@ -140,7 +143,7 @@ export function parseVoice(text, opts = {}) {
         const amt = findAmount(tokens); if (!amt) continue;
         const used = new Array(tokens.length).fill(false);
         for (let k = amt.i; k < amt.j; k++) used[k] = true;
-        let accs = findAccounts(tokens).filter(a => !(a.from < amt.j && a.to > amt.i));
+        let accs = findAccounts(tokens, accounts).filter(a => !(a.from < amt.j && a.to > amt.i));
         accs.forEach(a => { for (let k = a.from; k < a.to; k++) used[k] = true; });
         const joined = tokens.join(' '), hasTransfer = TRANSFER_RE.test(joined), isIncome = INCOME_RE.test(joined);
         let src = accs.find(a => a.role === 'src'), dst = accs.find(a => a.role === 'dst');

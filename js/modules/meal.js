@@ -136,11 +136,12 @@
         <label class="mx-check"><input type="checkbox" id="mkFav" ${f.fav ? 'checked' : ''}> ❤️ Favorit saja</label><button type="button" class="mx-btn mx-btn-sm" data-act="freset">Reset filter</button></div></div><div id="mkList">${listHtml}</div>`;
     }
     // Catat harga makanan sebagai pengeluaran (kategori Jajan) di Keuangan — sekali per catatan, tidak menggandakan.
-    const WALLETS = [['seabank', 'SeaBank'], ['krombank', 'KromBank'], ['gopay', 'GoPay'], ['dana', 'DANA'], ['shopeepay', 'ShopeePay']];
+    const BASE_WALLETS = [['seabank', 'SeaBank'], ['krombank', 'KromBank'], ['gopay', 'GoPay'], ['dana', 'DANA'], ['shopeepay', 'ShopeePay']];
+    const wallets = () => (window.App && App.UI && App.UI.SUB_WALLETS ? App.UI.SUB_WALLETS.map(w => [w.key, w.label]) : BASE_WALLETS);
     function logExpense(r) {
         if (r.txId || !(r.price > 0) || !window.App || !App.State) return;
         Mx.modal({ title: 'Catat ke Keuangan', size: 420, body: `<p class="mx-muted">Pengeluaran <b>${esc(Mx.fmtRp(r.price))}</b> untuk "${esc(r.name)}" akan masuk ke kategori Jajan tanggal ${esc(Mx.fmtDate(r.date))}.</p>
-            <div class="mx-field"><label for="mkFinAcc">Dibayar dari</label><select id="mkFinAcc" class="mx-input"><option value="cash">💵 Cash / Tunai</option>${WALLETS.map(w => `<option value="saldo:${w[0]}">🪪 ${w[1]}</option>`).join('')}</select></div>
+            <div class="mx-field"><label for="mkFinAcc">Dibayar dari</label><select id="mkFinAcc" class="mx-input"><option value="cash">💵 Cash / Tunai</option>${wallets().map(w => `<option value="saldo:${w[0]}">🪪 ${w[1]}</option>`).join('')}</select></div>
             <div class="mx-foot"><button type="button" class="mx-btn" data-x="cancel">Batal</button><button type="button" class="mx-btn mx-btn-primary" data-x="ok">Catat pengeluaran</button></div>`,
             onMount(api) {
                 api.body.querySelector('[data-x=cancel]').addEventListener('click', api.close);

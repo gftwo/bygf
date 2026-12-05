@@ -211,7 +211,7 @@ App.Handlers = {
         App.UI.showToast(t.excludeFromBudget ? 'Transaksi dikecualikan dari budget' : 'Transaksi dihitung lagi ke budget', 'info');
     },
     _getCurrentBalances() {
-        let bal = { cash: 0 }; const sub = { seabank: 0, krombank: 0, gopay: 0, dana: 0, shopeepay: 0 };
+        let bal = { cash: 0 }; const sub = App.UI.walletZero();
         App.State.transactions.forEach(t => {
             const amt = (t.pemasukan || 0) - (t.pengeluaran || 0);
             if (t.jenisAkun === 'cash') bal.cash += amt; else sub[t.subWallet && sub.hasOwnProperty(t.subWallet) ? t.subWallet : 'seabank'] += amt;
@@ -224,14 +224,7 @@ App.Handlers = {
     },
     openSyncBalance() {
         const cur = this._getCurrentBalances();
-        const fields = [
-            { key: 'cash', icon: '💵', label: 'Cash / Tunai' },
-            { key: 'seabank', icon: '🏦', label: 'SeaBank' },
-            { key: 'krombank', icon: '🟣', label: 'KromBank' },
-            { key: 'gopay', icon: '🟢', label: 'GoPay' },
-            { key: 'dana', icon: '🔵', label: 'DANA' },
-            { key: 'shopeepay', icon: '👛', label: 'ShopeePay' }
-        ];
+        const fields = [{ key: 'cash', icon: '💵', label: 'Cash / Tunai' }, ...App.UI.SUB_WALLETS];
         document.getElementById('syncBalanceFields').innerHTML = fields.map(f => `
             <div class="sync-field">
                 <div class="sync-field-label">
@@ -244,14 +237,7 @@ App.Handlers = {
     },
     submitSyncBalance() {
         const cur = this._getCurrentBalances();
-        const fields = [
-            { key: 'cash', jenisAkun: 'cash', subWallet: null, label: 'Cash / Tunai' },
-            { key: 'seabank', jenisAkun: 'saldo', subWallet: 'seabank', label: 'SeaBank' },
-            { key: 'krombank', jenisAkun: 'saldo', subWallet: 'krombank', label: 'KromBank' },
-            { key: 'gopay', jenisAkun: 'saldo', subWallet: 'gopay', label: 'GoPay' },
-            { key: 'dana', jenisAkun: 'saldo', subWallet: 'dana', label: 'DANA' },
-            { key: 'shopeepay', jenisAkun: 'saldo', subWallet: 'shopeepay', label: 'ShopeePay' }
-        ];
+        const fields = [{ key: 'cash', jenisAkun: 'cash', subWallet: null, label: 'Cash / Tunai' }, ...App.UI.SUB_WALLETS.map(w => ({ key: w.key, jenisAkun: 'saldo', subWallet: w.key, label: w.label }))];
         const today = new Date().toISOString().split('T')[0];
         let count = 0;
         fields.forEach((f, i) => {
@@ -409,6 +395,42 @@ App.Handlers = {
         App.DB.save(); App.UI.renderDebts();
     },
 
+    // ---- Dompet kustom ----
+    openWalletModal(key) {
+        const w = key ? App.UI.customWallets().find(x => x.key === key) : null;
+        document.getElementById('walletKey').value = w ? w.key : '';
+        document.getElementById('walletName').value = w ? w.label : '';
+        document.getElementById('walletIcon').value = w ? w.icon : '';
+        document.getElementById('walletModalTitle').textContent = w ? 'Ubah Dompet' : 'Dompet Baru';
+        App.UI.showModal('walletModal'); setTimeout(() => document.getElementById('walletName').focus(), 150);
+    },
+    saveWallet() {
+        if (App.State.isLoading) return App.UI.showToast('Data masih dimuat, tunggu sebentar ya', 'error');
+        const key = document.getElementById('walletKey').value, name = document.getElementById('walletName').value.trim().replace(/\s+/g, ' ');
+        const iconRaw = document.getElementById('walletIcon').value.trim(), icon = (window.Intl && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(iconRaw)].map(x => x.segment)[0] : Array.from(iconRaw)[0]) || '💳';
+        if (!name) return App.UI.showToast('Isi nama dompetnya dulu ya', 'error');
+        if (name.length > 20) return App.UI.showToast('Nama dompet maksimal 20 karakter', 'error');
+        if (App.UI.SUB_WALLETS.some(w => w.key !== key && w.label.toLowerCase() === name.toLowerCase())) return App.UI.showToast('Nama dompet itu sudah ada', 'error');
+        const list = App.UI.customWallets().slice();
+        if (key) { const w = list.find(x => x.key === key); if (!w) return; w.label = name; w.icon = icon; }
+        else list.push({ key: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), icon, label: name });
+        App.State.settings = { ...App.State.settings, customWallets: list };
+        App.DB.save(); App.UI.closeModal('walletModal'); App.UI.renderAll();
+        App.UI.showToast(key ? 'Dompet diperbarui' : `Dompet ${name} ditambahkan`, 'success');
+    },
+    walletUsage(key) {   // jumlah data yang memakai dompet ini (transaksi, transfer, template, tabungan, dll.)
+        const S = App.State, mods = window.AppModules ? JSON.stringify(AppModules.collect() || {}) : '';
+        const hay = JSON.stringify([S.transactions, S.transfers, S.recurring, S.quickTemplates, S.debts, S.paylaters, S.trashedTransactions]) + mods;
+        const needle = new RegExp('"(?:saldo:)?' + key + '"', 'g'); return (hay.match(needle) || []).length;
+    },
+    async deleteWallet(key) {
+        const w = App.UI.customWallets().find(x => x.key === key); if (!w) return;
+        const used = this.walletUsage(key);
+        if (used) return App.UI.showToast(`Dompet "${w.label}" sudah dipakai di data lain, jadi tidak bisa dihapus. Kamu bisa mengganti namanya.`, 'error');
+        if (!(await App.UI.confirm(`Hapus dompet "${w.label}"?`))) return;
+        App.State.settings = { ...App.State.settings, customWallets: App.UI.customWallets().filter(x => x.key !== key) };
+        App.DB.save(); App.UI.renderAll(); App.UI.showToast('Dompet dihapus', 'success');
+    },
     addCategory() { const name = document.getElementById('catName').value.trim(); const icon = document.getElementById('catIcon').value.trim(); const id = name.toLowerCase().replace(/\s+/g, '-'); if(!name || !icon) return App.UI.showToast('Isi form!', 'error'); App.State.customCategories.push({id, name, icon}); App.DB.save(); App.UI.renderCategoriesSelect(); App.UI.renderSettings(); App.UI.closeModal('catModal'); },
     async deleteCategory(id) { const yes = await App.UI.confirm('Hapus kategori kustom ini?'); if(!yes) return; App.State.customCategories = App.State.customCategories.filter(c => c.id !== id); App.DB.save(); App.UI.renderCategoriesSelect(); App.UI.renderSettings(); },
     
