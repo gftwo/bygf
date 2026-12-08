@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.6.0', date: 'Desember 2026', items: [
+            'Tabungan: setor kini benar-benar memotong saldo akun (Cash/dompet) dan tarik menambahkannya. Akun wajib dipilih, ada pratinjau saldo sebelum → sesudah, dan notifikasi menyebut saldo yang berubah.',
+            'Catatan tabungan lama yang belum terhubung ke akun punya tombol 🔗 untuk menghubungkannya, supaya saldonya ikut berubah.',
+            'Perbaikan: setor/tarik dari dompet kustom kini tersimpan benar, dan Sinkron Saldo ikut menghitung setoran tabungan.',
+            'Brankas: form lengkap — Nama app/situs, Akun, Username/email, Nomor, Sandi, PIN, dan Catatan khusus bebas (beberapa baris). Semua bisa disalin; Sandi dan PIN disembunyikan sampai ditampilkan. Pencarian mencakup akun dan nomor. Data lama tetap aman.'
+        ] },
         { version: 'v12.5.0', date: 'Desember 2026', items: [
             'Dompet kustom: tambah dompet sendiri (mis. BCA, Jago, OVO) di Pengaturan › 👛 Dompet, lengkap dengan ikon. Bisa diubah namanya kapan saja.',
             'Dompet baru otomatis muncul di semua tempat: Catat Transaksi, Transfer, Edit, Template Cepat, Filter Riwayat, Rincian Saldo, Sinkron Saldo, Tabungan, dan Catat Makanan.',

@@ -58,7 +58,7 @@
                 id: String(p.id), name: String(p.name).slice(0, 40), icon: ICONS.includes(p.icon) ? p.icon : ICONS[0],
                 target: Math.max(0, Math.round(Number(p.target) || 0)), due: isDate(p.due) ? p.due : '', created: isDate(p.created) ? p.created : today(),
                 entries: arr(p.entries).filter(e => e && Number.isFinite(Number(e.amount)) && Math.round(Number(e.amount)) !== 0 && isDate(e.date))
-                    .map(e => ({ id: String(e.id || uid()), date: e.date, amount: Math.round(Number(e.amount)), note: String(e.note || '').slice(0, 80), acc: /^(cash|saldo:[a-z]+)$/.test(e.acc || '') ? e.acc : '' }))
+                    .map(e => ({ id: String(e.id || uid()), date: e.date, amount: Math.round(Number(e.amount)), note: String(e.note || '').slice(0, 80), acc: /^(cash|saldo:[a-z0-9]+)$/.test(e.acc || '') ? e.acc : '' }))
                     .filter(e => !ids.has(e.id) && ids.add(e.id))
             };
         });
@@ -74,7 +74,7 @@
     // ---------- tampilan ----------
     function potHTML(p) {
         const bal = balance(p), open = ui.open.has(p.id), pct = p.target ? Math.max(0, Math.min(100, Math.round(bal / p.target * 100))) : 0;
-        const hist = p.entries.slice().sort((a, b) => b.date.localeCompare(a.date) || 0).slice(0, 60).map(e => `<div class="tb-ent"><div class="tb-ent-d"><b>${esc(e.note || (e.amount > 0 ? 'Setor' : 'Tarik'))}</b><span class="mx-muted mx-xs">${fmtDate(e.date)}${e.acc ? ` · ${e.amount > 0 ? 'dari' : 'ke'} ${esc(accLabel(e.acc))}` : ''}</span></div><span class="tb-amt ${e.amount > 0 ? 'in' : 'out'}">${e.amount > 0 ? '+' : '−'}${fmtRp(Math.abs(e.amount))}</span><button type="button" class="mx-icon" data-act="delent" data-id="${esc(p.id)}" data-eid="${esc(e.id)}" aria-label="Hapus catatan">🗑</button></div>`).join('');
+        const hist = p.entries.slice().sort((a, b) => b.date.localeCompare(a.date) || 0).slice(0, 60).map(e => `<div class="tb-ent"><div class="tb-ent-d"><b>${esc(e.note || (e.amount > 0 ? 'Setor' : 'Tarik'))}</b><span class="mx-muted mx-xs">${fmtDate(e.date)}${e.acc ? ` · ${e.amount > 0 ? 'dari' : 'ke'} ${esc(accLabel(e.acc))}` : ''}</span></div><span class="tb-amt ${e.amount > 0 ? 'in' : 'out'}">${e.amount > 0 ? '+' : '−'}${fmtRp(Math.abs(e.amount))}</span>${e.acc ? '' : `<button type="button" class="mx-icon" data-act="linkent" data-id="${esc(p.id)}" data-eid="${esc(e.id)}" aria-label="Hubungkan ke akun" title="Hubungkan ke akun agar saldo ikut berubah">🔗</button>`}<button type="button" class="mx-icon" data-act="delent" data-id="${esc(p.id)}" data-eid="${esc(e.id)}" aria-label="Hapus catatan">🗑</button></div>`).join('');
         return `<div class="mx-card tb-pot"><div class="tb-top"><span class="tb-ic" aria-hidden="true">${p.icon}</span><div class="tb-nm"><b>${esc(p.name)}</b>${p.target ? `<span class="mx-muted mx-xs">Target ${fmtRp(p.target)} · ${pct}%${p.due ? ' · ' + fmtDate(p.due, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>` : ''}</div><button type="button" class="mx-icon" data-act="editpot" data-id="${esc(p.id)}" aria-label="Ubah ${esc(p.name)}">✎</button></div>
         <div class="tb-bal">${fmtRp(bal)}</div>${p.target ? `<div class="mx-progress"><div style="width:${pct}%"></div></div>` : ''}${(pl => pl ? `<div class="tb-plan ${pl.tone}">${pl.lines.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '')(plan(p, today()))}
         <div class="mx-row"><button type="button" class="mx-btn mx-btn-primary mx-btn-sm" data-act="setor" data-id="${esc(p.id)}">+ Setor</button><button type="button" class="mx-btn mx-btn-sm" data-act="tarik" data-id="${esc(p.id)}"${bal > 0 ? '' : ' disabled'}>− Tarik</button><button type="button" class="mx-btn mx-btn-sm tb-hist" data-act="hist" data-id="${esc(p.id)}" aria-expanded="${open}">Riwayat (${p.entries.length}) ${open ? '▴' : '▾'}</button></div>
@@ -129,14 +129,14 @@
         Mx.modal({
             title: `${dir > 0 ? 'Setor ke' : 'Tarik dari'} ${p.name}`, size: 380,
             body: `<form novalidate><div class="mx-field"><label for="tbAmt">Jumlah</label>${moneyIn('tbAmt', 'amt', 0)}</div>
-            <div class="mx-field"><label for="tbAcc">${dir > 0 ? 'Ambil dari akun' : 'Kembalikan ke akun'}</label><select id="tbAcc" name="acc" class="mx-input">${accOptions(lastAcc(), true)}</select><span class="mx-xs" data-hint></span></div>
+            <div class="mx-field"><label for="tbAcc">${dir > 0 ? 'Ambil dari akun' : 'Kembalikan ke akun'}</label><select id="tbAcc" name="acc" class="mx-input">${accOptions(lastAcc(), false)}</select><span class="mx-xs" data-hint></span></div>
             <div class="mx-two"><div class="mx-field"><label for="tbDate">Tanggal</label><input id="tbDate" name="date" type="date" class="mx-input" max="${today()}" value="${today()}"></div>
             <div class="mx-field"><label for="tbNote">Catatan</label><input id="tbNote" name="note" class="mx-input" maxlength="80" placeholder="opsional"></div></div>
             ${dir < 0 ? `<p class="mx-muted mx-xs">Saldo tersedia ${fmtRp(balance(p))}</p>` : ''}<p class="mx-err" data-err hidden></p>
             <div class="mx-foot"><button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">${dir > 0 ? 'Setor' : 'Tarik'}</button></div></form>`,
             onMount: api => {
                 const f = api.body.querySelector('form'), err = f.querySelector('[data-err]'), hint = f.querySelector('[data-hint]'); wireMoney(f);
-                const upd = () => { const a = f.elements.acc.value, need = parseRp(f.elements.amt.value), low = dir > 0 && a && need > accBal(a); hint.textContent = !a ? 'Saldo Cash/dompet tidak berubah' : low ? `⚠️ Saldo akun kurang ${fmtRp(need - accBal(a))} — tetap bisa dicatat, saldo akun jadi minus.` : `Saldo akun: ${fmtRp(accBal(a))}`; hint.style.color = low ? 'var(--danger)' : 'var(--text-muted)'; };
+                const upd = () => { const a = f.elements.acc.value, need = parseRp(f.elements.amt.value), low = dir > 0 && a && need > accBal(a); hint.textContent = !a ? '' : low ? `⚠️ Saldo akun kurang ${fmtRp(need - accBal(a))} — tetap bisa dicatat, saldo akun jadi minus.` : `Saldo akun: ${fmtRp(accBal(a))}${need > 0 ? ` → ${fmtRp(accBal(a) - dir * need)}` : ''}`; hint.style.color = low ? 'var(--danger)' : 'var(--text-muted)'; };
                 f.elements.acc.addEventListener('change', upd); f.elements.amt.addEventListener('input', upd); upd();
                 f.querySelector('[data-mx-cancel]').addEventListener('click', api.close);
                 f.addEventListener('submit', e => {
@@ -144,7 +144,8 @@
                     if (!q) return api.close(); if (amt <= 0) return fail('Isi jumlah lebih dari 0'); if (!isDate(date)) return fail('Tanggal tidak valid');
                     if (dir < 0 && amt > balance(q)) return fail('Melebihi saldo tabungan');
                     const acc = f.elements.acc.value; q.entries.push({ id: uid(), date, amount: dir * amt, note: f.elements.note.value.trim().slice(0, 80), acc }); rememberAcc(acc);
-                    save(); api.close(); render(); Mx.toast(dir > 0 ? 'Setoran dicatat' : 'Penarikan dicatat');
+                    save(); api.close(); render(); refreshBalances();
+                    Mx.toast(`${dir > 0 ? 'Setoran dicatat' : 'Penarikan dicatat'} · saldo ${accLabel(acc)} ${dir > 0 ? 'berkurang' : 'bertambah'} ${fmtRp(amt)} (kini ${fmtRp(accBal(acc))})`);
                 });
                 setTimeout(() => f.elements.amt.focus(), 30);
             }
@@ -157,6 +158,15 @@
         setor: el => { const p = byId(D().pots, el.dataset.id); if (p) moveForm(p, 1); },
         tarik: el => { const p = byId(D().pots, el.dataset.id); if (p) moveForm(p, -1); },
         hist: el => { const id = el.dataset.id; if (ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); render(); },
+        linkent: el => {   // catatan lama tanpa akun: pilih akun supaya saldonya ikut berubah
+            const p = byId(D().pots, el.dataset.id); if (!p) return; const e = p.entries.find(x => x.id === el.dataset.eid); if (!e) return;
+            Mx.modal({ title: 'Hubungkan ke akun', size: 360,
+                body: `<form novalidate><p class="mx-muted mx-xs">${e.amount > 0 ? 'Setoran' : 'Penarikan'} ${esc(fmtRp(Math.abs(e.amount)))} (${esc(fmtDate(e.date))}) belum terhubung ke akun, jadi saldo Cash/dompet belum berubah. Pilih akunnya agar saldo ikut ${e.amount > 0 ? 'berkurang' : 'bertambah'}.</p>
+                <div class="mx-field"><label for="tbLinkAcc">${e.amount > 0 ? 'Diambil dari akun' : 'Dikembalikan ke akun'}</label><select id="tbLinkAcc" name="acc" class="mx-input">${accOptions(lastAcc(), false)}</select></div>
+                <div class="mx-foot"><button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">Hubungkan</button></div></form>`,
+                onMount: api => { const f = api.body.querySelector('form'); f.querySelector('[data-mx-cancel]').addEventListener('click', api.close);
+                    f.addEventListener('submit', ev => { ev.preventDefault(); const q = byId(D().pots, p.id), x = q && q.entries.find(y => y.id === e.id); if (!x) return api.close(); x.acc = f.elements.acc.value; rememberAcc(x.acc); save(); api.close(); render(); refreshBalances(); Mx.toast(`Terhubung · saldo ${accLabel(x.acc)} ${x.amount > 0 ? 'berkurang' : 'bertambah'} ${fmtRp(Math.abs(x.amount))}`); }); } });
+        },
         delent: async el => {
             const p = byId(D().pots, el.dataset.id); if (!p) return; const e = p.entries.find(x => x.id === el.dataset.eid); if (!e) return;
             if (balance(p) - e.amount < 0) return Mx.toast('Tidak bisa dihapus: saldo akan minus. Hapus catatan penarikan dulu.', 'error');

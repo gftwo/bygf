@@ -175,17 +175,17 @@
     }
     function listHTML() {
         const q = ui.q.trim().toLocaleLowerCase('id-ID');
-        const rows = session.items.filter(i => (!ui.cat || i.category === ui.cat) && (!q || [i.title, i.username, i.url, i.note].some(v => String(v || '').toLocaleLowerCase('id-ID').includes(q))))
+        const rows = session.items.filter(i => (!ui.cat || i.category === ui.cat) && (!q || [i.title, i.account, i.username, i.number, i.url, i.note].some(v => String(v || '').toLocaleLowerCase('id-ID').includes(q))))
             .sort((a, b) => String(a.title).localeCompare(String(b.title), 'id'));
         if (!rows.length) return session.items.length ? Mx.empty('🔍', 'Tidak ada yang cocok') : Mx.empty('🔑', 'Brankas masih kosong', 'Tekan "+ Tambah" untuk menyimpan sandi pertamamu.');
         return rows.map(i => {
             const shown = ui.reveal.has(i.id), safeUrl = /^https?:\/\//i.test(i.url || '') ? i.url : '';
             return `<article class="vt-item" data-id="${esc(i.id)}"><div class="vt-ico" aria-hidden="true">${logo(i.category)}</div>
             <div class="vt-main"><b>${esc(i.title)}</b>
-            ${i.username ? `<div class="vt-line"><span class="vt-val">${esc(i.username)}</span><button type="button" class="mx-icon" data-act="copy-user" aria-label="Salin nama pengguna">📋</button></div>` : ''}
-            <div class="vt-line"><code class="vt-val vt-pw">${shown ? esc(i.password) : '••••••••••'}</code><button type="button" class="mx-icon" data-act="reveal" aria-label="${shown ? 'Sembunyikan' : 'Tampilkan'} sandi">${shown ? '🙈' : '👁️'}</button><button type="button" class="mx-icon" data-act="copy-pass" aria-label="Salin sandi">📋</button></div>
+            ${[['account', 'Akun'], ['username', 'Username'], ['number', 'Nomor']].map(([f, lb]) => i[f] ? `<div class="vt-line"><span class="vt-lbl">${lb}</span><span class="vt-val">${esc(i[f])}</span><button type="button" class="mx-icon" data-act="copy" data-f="${f}" aria-label="Salin ${lb.toLowerCase()}">📋</button></div>` : '').join('')}
+            ${[['password', 'Sandi', '••••••••••'], ['pin', 'PIN', '••••••']].map(([f, lb, mask]) => i[f] ? `<div class="vt-line"><span class="vt-lbl">${lb}</span><code class="vt-val vt-pw">${shown ? esc(i[f]) : mask}</code><button type="button" class="mx-icon" data-act="reveal" aria-label="${shown ? 'Sembunyikan' : 'Tampilkan'} ${lb.toLowerCase()}">${shown ? '🙈' : '👁️'}</button><button type="button" class="mx-icon" data-act="copy" data-f="${f}" aria-label="Salin ${lb.toLowerCase()}">📋</button></div>` : '').join('')}
             ${safeUrl ? `<a class="vt-url" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl.replace(/^https?:\/\//i, '').slice(0, 40))}</a>` : ''}
-            ${i.note ? `<small class="mx-muted">${esc(i.note)}</small>` : ''}</div>
+            ${i.note ? `<small class="mx-muted vt-note">${esc(i.note)}</small>` : ''}</div>
             <div class="vt-acts"><button type="button" class="mx-icon" data-act="edit" aria-label="Ubah">✏️</button><button type="button" class="mx-icon" data-act="del" aria-label="Hapus">🗑️</button></div></article>`;
         }).join('');
     }
@@ -218,7 +218,7 @@
         return `<div class="mx-head"><div><h2 class="mx-h2">🔐 Brankas Sandi</h2><p class="mx-muted">${session.items.length} sandi · terenkripsi AES-256 · kunci otomatis bila tidak dipakai 2 menit</p></div>
         <div class="mx-row"><button type="button" class="mx-btn mx-btn-primary" data-act="add">+ Tambah</button><button type="button" class="mx-btn" data-act="lock">🔒 Kunci</button></div></div>
         ${NB() ? `<div class="mx-row vt-io"><button type="button" class="mx-btn" data-act="${bioOn() ? 'bio-off' : 'bio-on'}">${bioOn() ? '👆 Matikan sidik jari' : '👆 Aktifkan sidik jari'}</button></div>` : ''}${toolRow()}
-        <div class="mx-tools"><input type="search" id="vtQ" class="mx-input" placeholder="Cari judul, pengguna, catatan…" value="${esc(ui.q)}" aria-label="Cari sandi"></div>
+        <div class="mx-tools"><input type="search" id="vtQ" class="mx-input" placeholder="Cari nama app, akun, nomor, catatan…" value="${esc(ui.q)}" aria-label="Cari sandi"></div>
         <div class="mx-tools vt-chips"><button type="button" class="mx-chip${ui.cat ? '' : ' on'}" data-act="cat" data-c="">Semua</button>${allCats().map(([k, v]) => `<button type="button" class="mx-chip vt-chip${ui.cat === k ? ' on' : ''}" data-act="cat" data-c="${k}">${logo(k, 'vt-chip-ico')}${esc(v)}</button>`).join('')}<button type="button" class="mx-chip" data-act="addcat" aria-label="Tambah kategori">+ Kategori</button></div>
         <div class="mx-card vt-list" id="vtList">${listHTML()}</div>
         <details class="vt-adv"><summary>Pengaturan brankas</summary><div class="vt-custom" id="vtCustom">${customHTML()}</div><div class="mx-row"><button type="button" class="mx-btn" data-act="chpass">Ubah kunci utama</button><button type="button" class="mx-btn mx-btn-danger" data-act="reset">Reset brankas…</button></div></details>`;
@@ -235,17 +235,20 @@
 
     // ----- form tambah / ubah -----
     function itemForm(item) {
-        const it = item || { title: '', username: '', password: '', url: '', category: 'facebook', note: '' };
+        const it = Object.assign({ title: '', account: '', username: '', number: '', password: '', pin: '', url: '', category: 'facebook', note: '' }, item || {});
         Mx.modal({
             title: item ? 'Ubah sandi' : 'Tambah sandi', size: 460,
-            body: `<form id="vtForm" autocomplete="off"><div class="mx-field"><label for="vtT">Nama / situs</label><input id="vtT" class="mx-input" maxlength="80" required value="${esc(it.title)}"></div>
-            <div class="mx-field"><label for="vtU">Nama pengguna / email</label><input id="vtU" class="mx-input" maxlength="120" value="${esc(it.username)}"></div>
-            <div class="mx-field"><label for="vtW">Sandi</label><div class="vt-pwrow"><input id="vtW" type="password" class="mx-input" maxlength="200" required value="${esc(it.password)}" autocomplete="off"><button type="button" class="mx-icon" id="vtEye" aria-label="Tampilkan sandi">👁️</button></div>
+            body: `<form id="vtForm" autocomplete="off"><div class="mx-field"><label for="vtT">Nama app / situs</label><input id="vtT" class="mx-input" maxlength="80" required value="${esc(it.title)}"></div>
+            <div class="mx-field"><label for="vtA">Akun (nama akun / ID)</label><input id="vtA" class="mx-input" maxlength="120" value="${esc(it.account)}"></div>
+            <div class="mx-field"><label for="vtU">Username / email</label><input id="vtU" class="mx-input" maxlength="120" value="${esc(it.username)}" autocapitalize="off"></div>
+            <div class="mx-field"><label for="vtNo">Nomor (HP / rekening / kartu)</label><input id="vtNo" class="mx-input" maxlength="60" inputmode="tel" value="${esc(it.number)}"></div>
+            <div class="mx-field"><label for="vtW">Sandi</label><div class="vt-pwrow"><input id="vtW" type="password" class="mx-input" maxlength="200" value="${esc(it.password)}" autocomplete="off"><button type="button" class="mx-icon" id="vtEye" aria-label="Tampilkan sandi">👁️</button></div>
             <div class="vt-meter" aria-hidden="true"><i id="vtBar2"></i></div><small class="mx-muted" id="vtBarTxt2"></small></div>
+            <div class="mx-field"><label for="vtP">PIN</label><input id="vtP" type="password" class="mx-input" maxlength="30" inputmode="numeric" autocomplete="off" value="${esc(it.pin)}"></div>
             <div class="vt-gen"><button type="button" class="mx-btn mx-btn-sm" id="vtGen">🎲 Buat sandi acak</button><label>Panjang <input type="number" id="vtLen" class="mx-input" min="8" max="64" value="16"></label><label class="vt-agree"><input type="checkbox" id="vtSym" checked> Simbol</label></div>
             <div class="mx-field"><label id="vtCL">Kategori</label><div class="vt-catpick" role="radiogroup" aria-labelledby="vtCL">${allCats().map(([k, v]) => `<label class="vt-catopt"><input type="radio" name="vtC" value="${k}" ${catKey(it.category) === k ? 'checked' : ''}><span>${logo(k, 'vt-chip-ico')}${esc(v)}</span></label>`).join('')}</div><small class="mx-muted">Mau kategori lain? Tutup form ini lalu tekan "+ Kategori" di atas daftar.</small></div>
             <div class="mx-field"><label for="vtL">Alamat situs (opsional)</label><input id="vtL" class="mx-input" maxlength="200" placeholder="https://…" value="${esc(it.url)}"></div>
-            <div class="mx-field"><label for="vtN">Catatan (opsional)</label><textarea id="vtN" class="mx-input" maxlength="300">${esc(it.note)}</textarea></div>
+            <div class="mx-field"><label for="vtN">Catatan khusus (bebas)</label><textarea id="vtN" class="mx-input" rows="4" maxlength="1500" placeholder="Pertanyaan keamanan, kode cadangan, info lain…">${esc(it.note)}</textarea></div>
             <p class="vt-err" id="vtFErr" role="alert" hidden></p><button type="submit" class="mx-btn mx-btn-primary">Simpan</button></form>`,
             onMount(m) {
                 m.el.classList.add('vt-modal-ov'); const $ = id => m.el.querySelector('#' + id), meter = () => { const s = strength($('vtW').value); $('vtBar2').style.width = (($('vtW').value ? s[2] : 0)) + '%'; $('vtBar2').style.background = s[1]; $('vtBarTxt2').textContent = $('vtW').value ? s[0] : ''; };
@@ -254,10 +257,10 @@
                 $('vtGen').addEventListener('click', () => { $('vtW').value = generate(Math.max(8, Math.min(64, parseInt($('vtLen').value) || 16)), $('vtSym').checked); $('vtW').type = 'text'; $('vtEye').textContent = '🙈'; meter(); });
                 $('vtForm').addEventListener('submit', e => {
                     e.preventDefault(); if (!session) { m.close(); return; }
-                    const title = $('vtT').value.trim(), pw = $('vtW').value; if (!title || !pw) { $('vtFErr').textContent = 'Nama dan sandi wajib diisi'; $('vtFErr').hidden = false; return; }
-                    const url = $('vtL').value.trim(), rec = { id: item ? item.id : uid(), title, username: $('vtU').value.trim(), password: pw, url: /^https?:\/\//i.test(url) || !url ? url : 'https://' + url, category: catKey((m.el.querySelector('input[name=vtC]:checked') || {}).value), note: $('vtN').value.trim(), created: item ? item.created : new Date().toISOString(), updated: new Date().toISOString() };
+                    const title = $('vtT').value.trim(), pw = $('vtW').value; if (!title) { $('vtFErr').textContent = 'Nama app / situs wajib diisi'; $('vtFErr').hidden = false; return; }
+                    const url = $('vtL').value.trim(), rec = { id: item ? item.id : uid(), title, account: $('vtA').value.trim(), username: $('vtU').value.trim(), number: $('vtNo').value.trim(), password: pw, pin: $('vtP').value.trim(), url: /^https?:\/\//i.test(url) || !url ? url : 'https://' + url, category: catKey((m.el.querySelector('input[name=vtC]:checked') || {}).value), note: $('vtN').value.trim(), created: item ? item.created : new Date().toISOString(), updated: new Date().toISOString() };
                     if (item) session.items = session.items.map(x => x.id === item.id ? rec : x); else session.items.push(rec);
-                    persist(); m.close(); render(); Mx.toast(item ? 'Sandi diperbarui' : 'Sandi disimpan');
+                    persist(); m.close(); render(); Mx.toast(item ? 'Data diperbarui' : 'Data disimpan');
                 });
                 setTimeout(() => $('vtT').focus(), 0);
             }
@@ -282,6 +285,7 @@
         edit: el => { const i = find(el); if (i) itemForm(i); },
         del: async el => { const i = find(el); if (!i || !(await Mx.confirm(`Hapus sandi "${i.title}"?`))) return; session.items = session.items.filter(x => x.id !== i.id); ui.reveal.delete(i.id); persist(); render(); Mx.toast('Sandi dihapus'); },
         reveal: el => { const i = find(el); if (!i) return; if (ui.reveal.has(i.id)) ui.reveal.delete(i.id); else { ui.reveal.add(i.id); setTimeout(() => { if (ui.reveal.delete(i.id)) render(); }, 15000); } render(); },
+        copy: el => { const i = find(el), f = el.dataset.f, lb = { account: 'Akun', username: 'Username', number: 'Nomor', password: 'Sandi', pin: 'PIN' }[f]; if (i && lb && i[f]) copySecret(i[f], lb); },
         'copy-pass': el => { const i = find(el); if (i) copySecret(i.password, 'Sandi'); },
         'copy-user': el => { const i = find(el); if (i) copySecret(i.username, 'Nama pengguna'); },
         cat: el => { ui.cat = el.dataset.c || ''; render(); },

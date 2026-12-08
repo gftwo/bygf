@@ -220,6 +220,9 @@ App.Handlers = {
             if (tf.dari === 'cash') bal.cash -= tf.jumlah; else sub[tf.dariSubWallet && sub.hasOwnProperty(tf.dariSubWallet) ? tf.dariSubWallet : 'seabank'] -= tf.jumlah;
             if (tf.ke === 'cash') bal.cash += tf.jumlah; else sub[tf.keSubWallet && sub.hasOwnProperty(tf.keSubWallet) ? tf.keSubWallet : 'seabank'] += tf.jumlah;
         });
+        // Setor/tarik Tabungan yang terhubung ke akun ikut dihitung (sama seperti App.UI.getBalances)
+        const sv = window.AppModules && AppModules.has('savings') && AppModules.api('savings').moves ? AppModules.api('savings').moves() : [];
+        sv.forEach(m => { if (m.acc === 'cash') bal.cash += m.delta; else { const k = m.acc.split(':')[1]; sub[sub.hasOwnProperty(k) ? k : 'seabank'] += m.delta; } });
         return { cash: bal.cash, ...sub };
     },
     openSyncBalance() {
