@@ -24,6 +24,11 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.7.0', date: 'Desember 2026', items: [
+            'Logo dompet dari gambar: di Pengaturan › 👛 Dompet, tiap dompet bisa diberi logo dengan memilih gambar dari galeri. Gambar otomatis dipotong persegi dan dikecilkan (96 px) agar ringan dan ikut tersinkron.',
+            'Dompet bawaan (SeaBank, KromBank, GoPay, DANA, ShopeePay) kini juga bisa diganti logo/emojinya, dan bisa dikembalikan ke bawaan lewat tombol "Bawaan". Namanya tetap, agar data lama tidak terganggu.',
+            'Logo tampil di Rincian Saldo, Riwayat Transfer, dan lencana akun pada Riwayat Transaksi (kini menyebut nama dompet). Daftar pilihan (dropdown) tetap memakai emoji karena browser tidak bisa menampilkan gambar di sana.'
+        ] },
         { version: 'v12.6.0', date: 'Desember 2026', items: [
             'Tabungan: setor kini benar-benar memotong saldo akun (Cash/dompet) dan tarik menambahkannya. Akun wajib dipilih, ada pratinjau saldo sebelum → sesudah, dan notifikasi menyebut saldo yang berubah.',
             'Catatan tabungan lama yang belum terhubung ke akun punya tombol 🔗 untuk menghubungkannya, supaya saldonya ikut berubah.',

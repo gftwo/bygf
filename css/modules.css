@@ -641,3 +641,8 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 /* ===== v12.6 Brankas: form lengkap ===== */
 .vt-lbl{flex:none;min-width:4.6rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted)}
 .vt-note{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ===== v12.7 Logo dompet ===== */
+.wl-img{width:1.35em;height:1.35em;border-radius:6px;object-fit:cover;vertical-align:-.3em}
+.wl-ico{overflow:hidden;padding:0}.wl-ico .wl-img{width:100%;height:100%;border-radius:0;vertical-align:top}
+.wl-pick{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.wl-prev{width:48px;height:48px;border-radius:10px;border:1px dashed var(--border-medium);display:inline-flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden}.wl-prev img{width:100%;height:100%;object-fit:cover}
