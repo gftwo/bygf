@@ -648,10 +648,13 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 .wl-pick{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.wl-prev{width:48px;height:48px;border-radius:10px;border:1px dashed var(--border-medium);display:inline-flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden}.wl-prev img{width:100%;height:100%;object-fit:cover}
 
 /* ===== v12.8 Kartu dompet bertumpuk ===== */
-.wc-stack { display: flex; flex-direction: column; padding: .25rem 0 .5rem; }
-.wc { position: relative; flex: none; height: 176px; margin-top: -116px; border-radius: 20px; overflow: hidden; cursor: pointer; color: #fff; isolation: isolate;
-  background: linear-gradient(135deg, hsl(var(--wc-h) 70% 48%), hsl(calc(var(--wc-h) + 40) 70% 34%)); box-shadow: 0 -3px 14px rgba(0,0,0,.22); transition: margin-top .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
-.wc:first-child { margin-top: 0; }
+.wc-stack { display: flex; flex-direction: column; padding: .25rem 0 .5rem; container-type: inline-size; --wc-strip: 76px; }
+.wc { position: relative; flex: none; height: 176px; margin-bottom: -100px; border-radius: 20px; overflow: hidden; cursor: pointer; color: #fff; isolation: isolate;
+  background: linear-gradient(135deg, hsl(var(--wc-h) 70% 48%), hsl(calc(var(--wc-h) + 40) 70% 34%)); box-shadow: 0 -3px 14px rgba(0,0,0,.22); transition: margin-bottom .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
+.wc:last-child { margin-bottom: 0; }
+/* Kartu bergambar mengikuti rasio gambar (diset lewat --wc-r saat gambar dimuat); tinggi tumpukan dihitung dari lebar wadah */
+.wc.has-img { height: auto; aspect-ratio: var(--wc-r, 1.586); margin-bottom: calc(var(--wc-strip) - 100cqw / var(--wc-r, 1.586)); }
+.wc.has-img:last-child { margin-bottom: 0; }
 .wc:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .wc-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .wc-id { position: absolute; left: 1rem; top: .9rem; display: flex; align-items: center; gap: .5rem; max-width: 62%; font-weight: 800; font-size: 1.05rem; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
@@ -663,7 +666,6 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 .wc-act { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: 2.2rem 1rem .8rem; background: linear-gradient(transparent, rgba(0,0,0,.6)); opacity: 0; transition: opacity .25s; pointer-events: none; }
 .wc-big { font-size: 1.3rem; font-weight: 800; }
 .wc-btn { border: 0; border-radius: 99px; padding: .45rem .85rem; background: rgba(255,255,255,.92); color: #111; font: inherit; font-weight: 700; font-size: .8rem; cursor: pointer; }
-.wc.open { height: 206px; z-index: 2; } .wc.open .wc-act { opacity: 1; pointer-events: auto; } .wc.open .wc-bal { opacity: 0; }
-.wc.open + .wc { margin-top: 12px; }
+.wc.open { height: 206px; z-index: 2; margin-bottom: 12px; } .wc.has-img.open { height: auto; margin-bottom: 12px; } .wc.open .wc-act { opacity: 1; pointer-events: auto; } .wc.open .wc-bal { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .wc, .wc-act { transition: none; } }
 .wl-cardprev { margin-top: .5rem; width: 100%; aspect-ratio: 16 / 9; max-height: 140px; border-radius: 14px; overflow: hidden; background: var(--bg-body); border: 1px solid var(--border-light); } .wl-cardprev img { width: 100%; height: 100%; object-fit: cover; } .wl-cardprev.bad::after { content: 'Gambar tidak bisa dimuat dari link ini'; display: flex; height: 100%; align-items: center; justify-content: center; font-size: .75rem; color: var(--text-muted); }

@@ -180,7 +180,7 @@ App.UI = {
             subWalletBox.innerHTML = `<div class="wc-stack">${cards.map(c => {
                 const img = this.cardUrl(c.key), h = this.cardHue(c.key);
                 return `<div class="wc${img ? ' has-img' : ''}" style="--wc-h:${h}" onclick="App.UI.toggleWalletCard(this)" role="button" tabindex="0" aria-label="${esc(c.label)}: ${esc(fmt(c.value))}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.UI.toggleWalletCard(this)}">
-                    ${img ? `<img class="wc-bg" src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var c=this.closest('.wc');if(c){c.classList.remove('has-img');this.remove()}">` : ''}
+                    ${img ? `<img class="wc-bg" src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="var c=this.closest('.wc');if(c&&this.naturalWidth&&this.naturalHeight)c.style.setProperty('--wc-r',Math.min(2.4,Math.max(1.25,this.naturalWidth/this.naturalHeight)).toFixed(3))" onerror="var c=this.closest('.wc');if(c){c.classList.remove('has-img');this.remove()}">` : ''}
                     <div class="wc-id"><span class="wc-ic">${c.key === 'cash' ? '💵' : this.walletIcon(c)}</span><span class="wc-nm">${esc(c.label)}</span></div>
                     <span class="wc-bal${c.value < 0 ? ' neg' : ''}">${fmt(c.value)}</span>
                     <div class="wc-act"><span class="wc-big">${fmt(c.value)}</span><button type="button" class="wc-btn" onclick="event.stopPropagation(); App.Handlers.openWalletModal('${c.key}')">🖼️ Ubah kartu</button></div>

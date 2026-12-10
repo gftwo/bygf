@@ -24,6 +24,9 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.8.1', date: 'Desember 2026', items: [
+            'Kartu dompet kini menyesuaikan gambar: tinggi kartu mengikuti rasio gambar (tidak lagi terpotong), dengan batas wajar agar tumpukan tetap rapi. Bagian kartu yang terlihat di tumpukan tetap sama untuk semua kartu.'
+        ] },
         { version: 'v12.8.0', date: 'Desember 2026', items: [
             'Kartu dompet bertumpuk ala dompet digital: Rincian Saldo kini berupa tumpukan kartu (Cash + semua dompet) dengan lencana saldo di tiap kartu. Ketuk kartu untuk membukanya (saldo besar + tombol Ubah kartu), ketuk lagi untuk menutup.',
             'Gambar kartu dari link: tiap dompet (termasuk Cash dan dompet bawaan) bisa diberi gambar kartu dengan menempel link gambar dari Google. Link hasil Google Images dan link Google Drive dirapikan otomatis; tanpa gambar, kartu berwarna otomatis dengan logo dan nama.',
