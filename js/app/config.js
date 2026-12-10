@@ -24,6 +24,11 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.8.0', date: 'Desember 2026', items: [
+            'Kartu dompet bertumpuk ala dompet digital: Rincian Saldo kini berupa tumpukan kartu (Cash + semua dompet) dengan lencana saldo di tiap kartu. Ketuk kartu untuk membukanya (saldo besar + tombol Ubah kartu), ketuk lagi untuk menutup.',
+            'Gambar kartu dari link: tiap dompet (termasuk Cash dan dompet bawaan) bisa diberi gambar kartu dengan menempel link gambar dari Google. Link hasil Google Images dan link Google Drive dirapikan otomatis; tanpa gambar, kartu berwarna otomatis dengan logo dan nama.',
+            'Logo dompet kini bisa juga dari link gambar (selain upload). Bila gambar tidak bisa dimuat, tampilan otomatis kembali ke emoji/warna.'
+        ] },
         { version: 'v12.7.0', date: 'Desember 2026', items: [
             'Logo dompet dari gambar: di Pengaturan › 👛 Dompet, tiap dompet bisa diberi logo dengan memilih gambar dari galeri. Gambar otomatis dipotong persegi dan dikecilkan (96 px) agar ringan dan ikut tersinkron.',
             'Dompet bawaan (SeaBank, KromBank, GoPay, DANA, ShopeePay) kini juga bisa diganti logo/emojinya, dan bisa dikembalikan ke bawaan lewat tombol "Bawaan". Namanya tetap, agar data lama tidak terganggu.',

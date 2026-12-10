@@ -88,7 +88,22 @@ App.UI = {
     customWallets() { const a = App.State && App.State.settings && App.State.settings.customWallets; return Array.isArray(a) ? a.filter(w => w && typeof w.key === 'string' && w.key && w.label) : []; },
     // Logo dompet: gambar kecil (data URL) di settings.walletLogos; emoji dompet bawaan bisa diganti lewat settings.walletEmoji.
     escHtml: t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
-    validLogo: u => typeof u === 'string' && u.length < 90000 && /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u),
+    validLogo: u => typeof u === 'string' && ((u.length < 90000 && /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u)) || App.UI.validUrl(u)),
+    validUrl: u => typeof u === 'string' && /^https:\/\/[^\s"'<>\\]{4,1900}$/.test(u),
+    // Rapikan tautan gambar dari Google: hasil Google Images (imgres), tautan Google Drive, dan http→https. Kosong bila tidak valid.
+    normImgUrl(raw) {
+        let u = String(raw || '').trim(); if (!u) return '';
+        try {
+            const x = new URL(u);
+            if (/(^|\.)google\.[a-z.]+$/.test(x.hostname) && x.pathname === '/imgres' && x.searchParams.get('imgurl')) u = x.searchParams.get('imgurl');
+            else if (x.hostname === 'drive.google.com') { const m = x.pathname.match(/\/file\/d\/([\w-]+)/) || null, id = m ? m[1] : x.searchParams.get('id'); if (id) u = `https://lh3.googleusercontent.com/d/${id}`; }
+        } catch (e) { return ''; }
+        u = u.replace(/^http:\/\//i, 'https://');
+        return this.validUrl(u) ? u : '';
+    },
+    cardUrl(key) { const m = (App.State && App.State.settings && App.State.settings.walletCards) || {}; return this.validUrl(m[key]) ? m[key] : ''; },
+    cardHue(key) { let h = 0; for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; },
+    toggleWalletCard(el) { const open = !el.classList.contains('open'); el.parentElement.querySelectorAll('.wc.open').forEach(c => c.classList.remove('open')); if (open) el.classList.add('open'); },
     get SUB_WALLETS() {
         const st = (App.State && App.State.settings) || {}, logos = st.walletLogos || {}, emo = st.walletEmoji || {}, lg = k => (this.validLogo(logos[k]) ? logos[k] : '');
         return [...this.BUILTIN_WALLETS.map(w => ({ ...w, icon: (typeof emo[w.key] === 'string' && emo[w.key]) || w.icon, logo: lg(w.key), builtin: true })), ...this.customWallets().map(w => ({ ...w, logo: lg(w.key) }))];
@@ -97,7 +112,7 @@ App.UI = {
     walletIcon(w, cls) {
         const o = typeof w === 'string' ? this.SUB_WALLETS.find(x => x.key === w) : w; if (!o) return '🪪';
         const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        return o.logo ? `<img class="wl-img ${cls || ''}" src="${o.logo}" alt="" loading="lazy">` : esc(o.icon);
+        return o.logo ? `<img class="wl-img ${cls || ''}" src="${o.logo}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${esc(o.icon)}" onerror="this.replaceWith(this.dataset.fb||'')">` : esc(o.icon);
     },
     walletLabel(key) { const w = this.SUB_WALLETS.find(x => x.key === key); return w ? w.label : key; },
     walletZero() { const z = {}; this.SUB_WALLETS.forEach(w => { z[w.key] = 0; }); return z; },
@@ -159,12 +174,18 @@ App.UI = {
         // Rincian sub-dompet (SeaBank sebagai dompet utama/default)
         const subWalletBox = document.getElementById('subWalletBreakdown');
         if (subWalletBox) {
-            const items = this.SUB_WALLETS;
-            subWalletBox.innerHTML = items.map(it => `
-                <div class="subwallet-item">
-                    <span class="subwallet-label">${this.walletIcon(it)} ${this.escHtml(it.label)}</span>
-                    <span class="subwallet-value">${App.Utils.formatCurrency(subWallets[it.key])}</span>
-                </div>`).join('') + `<button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:0.6rem;" onclick="event.stopPropagation(); App.Handlers.openSyncBalance();">🔄 Sinkronkan Saldo dengan Kenyataan</button>`;
+            // Kartu dompet bertumpuk ala dompet digital: gambar kartu dari tautan (settings.walletCards) atau gradasi warna + logo
+            const fmt = App.Utils.formatCurrency, esc = t => this.escHtml(t);
+            const cards = [{ key: 'cash', icon: '💵', label: 'Cash / Tunai', value: bal.cash, logo: '' }, ...this.SUB_WALLETS.map(w => ({ ...w, value: subWallets[w.key] }))];
+            subWalletBox.innerHTML = `<div class="wc-stack">${cards.map(c => {
+                const img = this.cardUrl(c.key), h = this.cardHue(c.key);
+                return `<div class="wc${img ? ' has-img' : ''}" style="--wc-h:${h}" onclick="App.UI.toggleWalletCard(this)" role="button" tabindex="0" aria-label="${esc(c.label)}: ${esc(fmt(c.value))}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.UI.toggleWalletCard(this)}">
+                    ${img ? `<img class="wc-bg" src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var c=this.closest('.wc');if(c){c.classList.remove('has-img');this.remove()}">` : ''}
+                    <div class="wc-id"><span class="wc-ic">${c.key === 'cash' ? '💵' : this.walletIcon(c)}</span><span class="wc-nm">${esc(c.label)}</span></div>
+                    <span class="wc-bal${c.value < 0 ? ' neg' : ''}">${fmt(c.value)}</span>
+                    <div class="wc-act"><span class="wc-big">${fmt(c.value)}</span><button type="button" class="wc-btn" onclick="event.stopPropagation(); App.Handlers.openWalletModal('${c.key}')">🖼️ Ubah kartu</button></div>
+                </div>`; }).join('')}</div>
+                <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:0.6rem;" onclick="event.stopPropagation(); App.Handlers.openSyncBalance();">🔄 Sinkronkan Saldo dengan Kenyataan</button>`;
         }
         // Monthly income/expense stats
         const now = new Date(); const thisYM = now.toISOString().slice(0,7);

@@ -401,18 +401,27 @@ App.Handlers = {
     // ---- Dompet kustom ----
     _walletLogo: '',
     openWalletModal(key) {
-        const w = key ? App.UI.SUB_WALLETS.find(x => x.key === key) : null;
+        const w = key === 'cash' ? { key: 'cash', label: 'Cash / Tunai', icon: '💵', logo: '', builtin: true, cash: true } : key ? App.UI.SUB_WALLETS.find(x => x.key === key) : null;
         document.getElementById('walletKey').value = w ? w.key : '';
+        document.getElementById('walletCardUrl').value = w ? App.UI.cardUrl(w.key) : ''; this._walletCard = w ? App.UI.cardUrl(w.key) : '';
+        document.getElementById('walletLogoUrl').value = w && /^https:/.test(w.logo || '') ? w.logo : '';
+        ['walletIcon', 'walletLogoRow'].forEach(id => { const e = document.getElementById(id); const row = e && (id === 'walletIcon' ? e.closest('.form-group') : e); if (row) row.style.display = w && w.cash ? 'none' : ''; });
         const nm = document.getElementById('walletName'); nm.value = w ? w.label : ''; nm.disabled = !!(w && w.builtin);
         document.getElementById('walletIcon').value = w ? w.icon : '';
-        document.getElementById('walletModalTitle').textContent = w ? (w.builtin ? `Ubah Logo ${w.label}` : 'Ubah Dompet') : 'Dompet Baru';
+        document.getElementById('walletModalTitle').textContent = w ? (w.builtin ? `Ubah Kartu ${w.label}` : 'Ubah Dompet') : 'Dompet Baru';
         this._walletLogo = w ? w.logo || '' : ''; this._renderWalletPrev();
         const reset = document.getElementById('walletReset'); if (reset) reset.style.display = w && w.builtin ? '' : 'none';
         App.UI.showModal('walletModal'); setTimeout(() => (w && w.builtin ? document.getElementById('walletIcon') : nm).focus(), 150);
     },
-    _renderWalletPrev() { const el = document.getElementById('walletLogoPrev'); if (el) el.innerHTML = this._walletLogo ? `<img src="${this._walletLogo}" alt="Pratinjau logo">` : (document.getElementById('walletIcon').value.trim() || '🖼️'); },
-    clearWalletLogo() { this._walletLogo = ''; const f = document.getElementById('walletLogoFile'); if (f) f.value = ''; this._renderWalletPrev(); },
-    resetBuiltinWallet() { this._walletLogo = ''; const key = document.getElementById('walletKey').value, b = App.UI.BUILTIN_WALLETS.find(x => x.key === key); document.getElementById('walletIcon').value = b ? b.icon : ''; this._renderWalletPrev(); },
+    _renderWalletPrev() {
+        const el = document.getElementById('walletLogoPrev'); if (el) el.innerHTML = this._walletLogo ? `<img src="${this._walletLogo}" alt="Pratinjau logo" referrerpolicy="no-referrer" onerror="this.remove()">` : (document.getElementById('walletIcon').value.trim() || '🖼️');
+        const cp = document.getElementById('walletCardPrev'); if (cp) { cp.innerHTML = this._walletCard ? `<img src="${this._walletCard}" alt="Pratinjau kartu" referrerpolicy="no-referrer" onerror="if(this.parentElement){this.parentElement.classList.add('bad');this.remove()}">` : ''; cp.classList.remove('bad'); cp.style.display = this._walletCard ? '' : 'none'; }
+    },
+    _walletCard: '',
+    onWalletLogoUrl(v) { const u = App.UI.normImgUrl(v); if (u) { this._walletLogo = u; const f = document.getElementById('walletLogoFile'); if (f) f.value = ''; } else if (!String(v).trim() && /^https:/.test(this._walletLogo)) this._walletLogo = ''; this._renderWalletPrev(); },
+    onWalletCardUrl(v) { this._walletCard = App.UI.normImgUrl(v); this._renderWalletPrev(); },
+    clearWalletLogo() { this._walletLogo = ''; const lu = document.getElementById('walletLogoUrl'); if (lu) lu.value = ''; const f = document.getElementById('walletLogoFile'); if (f) f.value = ''; this._renderWalletPrev(); },
+    resetBuiltinWallet() { this._walletLogo = ''; this._walletCard = ''; ['walletLogoUrl', 'walletCardUrl'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); const key = document.getElementById('walletKey').value, b = App.UI.BUILTIN_WALLETS.find(x => x.key === key); document.getElementById('walletIcon').value = b ? b.icon : ''; this._renderWalletPrev(); },
     async pickWalletLogo(input) {   // gambar dikecilkan ke kotak 96px agar ringan disimpan & disinkronkan
         const file = input.files && input.files[0]; if (!file) return;
         if (!/^image\//.test(file.type)) return App.UI.showToast('Pilih berkas gambar ya', 'error');
@@ -430,19 +439,21 @@ App.Handlers = {
     },
     saveWallet() {
         if (App.State.isLoading) return App.UI.showToast('Data masih dimuat, tunggu sebentar ya', 'error');
-        const key = document.getElementById('walletKey').value, builtin = !!App.UI.BUILTIN_WALLETS.find(x => x.key === key), name = document.getElementById('walletName').value.trim().replace(/\s+/g, ' ');
+        const key = document.getElementById('walletKey').value, isCash = key === 'cash', builtin = isCash || !!App.UI.BUILTIN_WALLETS.find(x => x.key === key), name = document.getElementById('walletName').value.trim().replace(/\s+/g, ' ');
         const iconRaw = document.getElementById('walletIcon').value.trim(), icon = (window.Intl && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(iconRaw)].map(x => x.segment)[0] : Array.from(iconRaw)[0]) || '';
         if (!builtin) {
             if (!name) return App.UI.showToast('Isi nama dompetnya dulu ya', 'error');
             if (name.length > 20) return App.UI.showToast('Nama dompet maksimal 20 karakter', 'error');
             if (App.UI.SUB_WALLETS.some(w => w.key !== key && w.label.toLowerCase() === name.toLowerCase())) return App.UI.showToast('Nama dompet itu sudah ada', 'error');
         }
-        const st = App.State.settings || {}, logos = { ...(st.walletLogos || {}) }, emo = { ...(st.walletEmoji || {}) }; let list = App.UI.customWallets().slice(), id = key;
+        const st = App.State.settings || {}, logos = { ...(st.walletLogos || {}) }, emo = { ...(st.walletEmoji || {}) }, cards = { ...(st.walletCards || {}) }; let list = App.UI.customWallets().slice(), id = key;
+        if (isCash) { if (this._walletCard && App.UI.validUrl(this._walletCard)) cards.cash = this._walletCard; else delete cards.cash; App.State.settings = { ...st, walletCards: cards }; App.DB.save(); App.UI.closeModal('walletModal'); App.UI.renderAll(); return App.UI.showToast('Kartu Cash diperbarui', 'success'); }
         if (builtin) { const def = App.UI.BUILTIN_WALLETS.find(x => x.key === key); if (icon && icon !== def.icon) emo[key] = icon; else delete emo[key]; }
         else if (key) { const w = list.find(x => x.key === key); if (!w) return; w.label = name; w.icon = icon || '💳'; }
         else { id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); list.push({ key: id, icon: icon || '💳', label: name }); }
         if (this._walletLogo && App.UI.validLogo(this._walletLogo)) logos[id] = this._walletLogo; else delete logos[id];
-        App.State.settings = { ...st, customWallets: list, walletLogos: logos, walletEmoji: emo };
+        if (this._walletCard && App.UI.validUrl(this._walletCard)) cards[id] = this._walletCard; else delete cards[id];
+        App.State.settings = { ...st, customWallets: list, walletLogos: logos, walletEmoji: emo, walletCards: cards };
         App.DB.save(); App.UI.closeModal('walletModal'); App.UI.renderAll();
         App.UI.showToast(key ? 'Dompet diperbarui' : `Dompet ${name} ditambahkan`, 'success');
     },
@@ -456,8 +467,8 @@ App.Handlers = {
         const used = this.walletUsage(key);
         if (used) return App.UI.showToast(`Dompet "${w.label}" sudah dipakai di data lain, jadi tidak bisa dihapus. Kamu bisa mengganti namanya.`, 'error');
         if (!(await App.UI.confirm(`Hapus dompet "${w.label}"?`))) return;
-        const lg = { ...((App.State.settings || {}).walletLogos || {}) }; delete lg[key];
-        App.State.settings = { ...App.State.settings, customWallets: App.UI.customWallets().filter(x => x.key !== key), walletLogos: lg };
+        const lg = { ...((App.State.settings || {}).walletLogos || {}) }, cd = { ...((App.State.settings || {}).walletCards || {}) }; delete lg[key]; delete cd[key];
+        App.State.settings = { ...App.State.settings, customWallets: App.UI.customWallets().filter(x => x.key !== key), walletLogos: lg, walletCards: cd };
         App.DB.save(); App.UI.renderAll(); App.UI.showToast('Dompet dihapus', 'success');
     },
     addCategory() { const name = document.getElementById('catName').value.trim(); const icon = document.getElementById('catIcon').value.trim(); const id = name.toLowerCase().replace(/\s+/g, '-'); if(!name || !icon) return App.UI.showToast('Isi form!', 'error'); App.State.customCategories.push({id, name, icon}); App.DB.save(); App.UI.renderCategoriesSelect(); App.UI.renderSettings(); App.UI.closeModal('catModal'); },
