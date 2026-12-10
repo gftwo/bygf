@@ -24,6 +24,11 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.9.0', date: 'Desember 2026', items: [
+            'Kartu dompet bawaan: 8 gambar kartu (GoPay, DANA, SeaBank, ShopeePay, myBCA, Bank INA, Krom Bank, OVO) sudah disertakan di aplikasi dan langsung dipakai otomatis oleh dompet bawaan serta dompet kustom bernama BCA, Bank INA, atau OVO. Tidak butuh internet.',
+            'Di Ubah kartu ada pilihan kartu bawaan (ketuk untuk memilih), opsi "Tanpa gambar", atau tetap bisa memakai link gambar sendiri. Tombol "Bawaan" mengembalikan kartu seperti semula.',
+            'Kartu pendek (rasio sampai 3,3:1) kini ditampilkan utuh tanpa terpotong.'
+        ] },
         { version: 'v12.8.1', date: 'Desember 2026', items: [
             'Kartu dompet kini menyesuaikan gambar: tinggi kartu mengikuti rasio gambar (tidak lagi terpotong), dengan batas wajar agar tumpukan tetap rapi. Bagian kartu yang terlihat di tumpukan tetap sama untuk semua kartu.'
         ] },

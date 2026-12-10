@@ -101,7 +101,17 @@ App.UI = {
         u = u.replace(/^http:\/\//i, 'https://');
         return this.validUrl(u) ? u : '';
     },
-    cardUrl(key) { const m = (App.State && App.State.settings && App.State.settings.walletCards) || {}; return this.validUrl(m[key]) ? m[key] : ''; },
+    // Kartu bawaan (gambar lokal di img/cards): dipakai otomatis untuk dompet bawaan & dompet kustom bernama sama (BCA, Bank INA, OVO, dst.)
+    CARD_PRESETS: [['gopay', 'GoPay'], ['dana', 'DANA'], ['seabank', 'SeaBank'], ['shopeepay', 'ShopeePay'], ['bca', 'myBCA'], ['ina', 'Bank INA'], ['krombank', 'Krom Bank'], ['ovo', 'OVO']],
+    CARD_ALIAS: { gopay: 'gopay', dana: 'dana', seabank: 'seabank', shopeepay: 'shopeepay', krombank: 'krombank', bca: 'bca', mybca: 'bca', bankbca: 'bca', ina: 'ina', bankina: 'ina', ovo: 'ovo', krom: 'krombank' },
+    validCard: u => u === 'none' || App.UI.validUrl(u) || /^img\/cards\/[a-z]+\.webp$/.test(u),
+    rawCard(key) { const m = (App.State && App.State.settings && App.State.settings.walletCards) || {}; return this.validCard(m[key]) ? m[key] : ''; },
+    cardUrl(key) {
+        const raw = this.rawCard(key); if (raw === 'none') return ''; if (raw) return raw;
+        const w = key === 'cash' ? null : this.SUB_WALLETS.find(x => x.key === key); if (!w) return '';
+        const id = w.builtin ? key : this.CARD_ALIAS[String(w.label).toLowerCase().replace(/[^a-z0-9]/g, '')];
+        return id && this.CARD_PRESETS.some(p => p[0] === id) ? `img/cards/${id}.webp` : '';
+    },
     cardHue(key) { let h = 0; for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; },
     toggleWalletCard(el) { const open = !el.classList.contains('open'); el.parentElement.querySelectorAll('.wc.open').forEach(c => c.classList.remove('open')); if (open) el.classList.add('open'); },
     get SUB_WALLETS() {
@@ -180,7 +190,7 @@ App.UI = {
             subWalletBox.innerHTML = `<div class="wc-stack">${cards.map(c => {
                 const img = this.cardUrl(c.key), h = this.cardHue(c.key);
                 return `<div class="wc${img ? ' has-img' : ''}" style="--wc-h:${h}" onclick="App.UI.toggleWalletCard(this)" role="button" tabindex="0" aria-label="${esc(c.label)}: ${esc(fmt(c.value))}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.UI.toggleWalletCard(this)}">
-                    ${img ? `<img class="wc-bg" src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="var c=this.closest('.wc');if(c&&this.naturalWidth&&this.naturalHeight)c.style.setProperty('--wc-r',Math.min(2.4,Math.max(1.25,this.naturalWidth/this.naturalHeight)).toFixed(3))" onerror="var c=this.closest('.wc');if(c){c.classList.remove('has-img');this.remove()}">` : ''}
+                    ${img ? `<img class="wc-bg" src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="var c=this.closest('.wc');if(c&&this.naturalWidth&&this.naturalHeight)c.style.setProperty('--wc-r',Math.min(3.3,Math.max(1.25,this.naturalWidth/this.naturalHeight)).toFixed(3))" onerror="var c=this.closest('.wc');if(c){c.classList.remove('has-img');this.remove()}">` : ''}
                     <div class="wc-id"><span class="wc-ic">${c.key === 'cash' ? '💵' : this.walletIcon(c)}</span><span class="wc-nm">${esc(c.label)}</span></div>
                     <span class="wc-bal${c.value < 0 ? ' neg' : ''}">${fmt(c.value)}</span>
                     <div class="wc-act"><span class="wc-big">${fmt(c.value)}</span><button type="button" class="wc-btn" onclick="event.stopPropagation(); App.Handlers.openWalletModal('${c.key}')">🖼️ Ubah kartu</button></div>
