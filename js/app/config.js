@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v12.10.0', date: 'Desember 2026', items: [
+            'Teks tipis (keterangan kecil, tanggal, placeholder) kini lebih gelap/terang di semua 8 tema sehingga terbaca jelas, sebelumnya kontrasnya di bawah standar.',
+            'Navigasi keyboard: setiap tombol dan tautan punya cincin fokus yang terlihat, dan tombol Esc menutup dialog teratas.',
+            'Tombol simbol (✕, ◀, ▶) punya area sentuh 44px dan nama untuk pembaca layar. Layar sekarang bisa dicubit untuk diperbesar.',
+            'Animasi ikut dimatikan bila "kurangi gerakan" aktif di perangkat.'
+        ] },
         { version: 'v12.9.0', date: 'Desember 2026', items: [
             'Kartu dompet bawaan: 8 gambar kartu (GoPay, DANA, SeaBank, ShopeePay, myBCA, Bank INA, Krom Bank, OVO) sudah disertakan di aplikasi dan langsung dipakai otomatis oleh dompet bawaan serta dompet kustom bernama BCA, Bank INA, atau OVO. Tidak butuh internet.',
             'Di Ubah kartu ada pilihan kartu bawaan (ketuk untuk memilih), opsi "Tanpa gambar", atau tetap bisa memakai link gambar sendiri. Tombol "Bawaan" mengembalikan kartu seperti semula.',

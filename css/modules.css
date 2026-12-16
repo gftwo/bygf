@@ -673,3 +673,29 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 .wl-preset { padding: 0; border: 2px solid transparent; border-radius: 12px; background: none; cursor: pointer; overflow: hidden; line-height: 0; } .wl-preset:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .wl-preset:hover { border-color: var(--primary); }
 .wl-preset img { width: 100%; display: block; }
 .wl-none { grid-column: 1 / -1; line-height: 1.2; padding: .55rem; font: inherit; font-size: .8rem; font-weight: 600; color: var(--text-muted); border: 1px dashed var(--border-medium); }
+
+/* ==========================================================================
+   v12.10 Aksesibilitas & kejelasan interaksi
+   Alasan: tombol belum punya indikator fokus keyboard, kursor tidak seragam,
+   tombol simbol kecil (✕ ◀ ▶) di bawah 44px, dan animasi tidak berhenti
+   untuk pengguna yang mematikan gerakan di sistem.
+   ========================================================================== */
+button, [role="button"], [role="tab"], [role="switch"], summary, select, label[for],
+a[href], input[type="checkbox"], input[type="radio"], input[type="file"] { cursor: pointer; }
+button:disabled, [aria-disabled="true"], select:disabled, input:disabled { cursor: not-allowed; }
+
+:where(button, [role="button"], [role="tab"], a[href], summary, select, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+:where(input, textarea, select):focus-visible { outline: 2px solid transparent; } /* sudah punya cincin box-shadow */
+
+/* Area sentuh minimal 44px untuk tombol simbol tanpa mengubah ukuran gambarnya */
+.modal-close, .trp-close, .ib-close, .sn-close-btn, .kp-week-btn, .btn-icon { position: relative; }
+.modal-close::after, .trp-close::after, .ib-close::after, .sn-close-btn::after, .kp-week-btn::after, .btn-icon::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

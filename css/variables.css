@@ -22,7 +22,7 @@
     --bg-surface-hover: #f1f5f9;
     --bg-glass: rgba(255, 255, 255, 0.85);
     
-    --text-main: #0f172a; --text-muted: #64748b; --text-light: #94a3b8;
+    --text-main: #0f172a; --text-muted: #64748b; --text-light: #5d708c;
     --border-light: #e2e8f0; --border-medium: #cbd5e1;
     
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -37,7 +37,7 @@
 
 [data-theme="dark"] {
     --bg-body: #0f172a; --bg-surface: #1e293b; --bg-surface-hover: #334155; --bg-glass: rgba(30, 41, 59, 0.85);
-    --text-main: #f8fafc; --text-muted: #94a3b8; --text-light: #64748b;
+    --text-main: #f8fafc; --text-muted: #94a3b8; --text-light: #a3adbd;
     --border-light: #334155; --border-medium: #475569;
     --primary-light: hsla(var(--hue-primary), var(--sat-primary), 59%, 0.15);
     --success-light: rgba(16, 185, 129, 0.15); --danger-light: rgba(239, 68, 68, 0.15); --warning-light: rgba(245, 158, 11, 0.15);
