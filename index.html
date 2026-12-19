@@ -42,6 +42,7 @@
     <meta name="application-name" content="BYgf">
     <meta name="description" content="BYgf — keuangan, tugas, kuliah, makan, dan catatan dalam satu tempat">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icons/brand/bygf-mark.svg">
     <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <!-- Fonts -->
@@ -62,7 +63,7 @@
     <link rel="stylesheet" href="css/home-popups.css">
     <link rel="stylesheet" href="css/kuliah.css">
     <link rel="stylesheet" href="css/reminder.css">
-    <link rel="stylesheet" href="css/modules.css?v=12.10.0">
+    <link rel="stylesheet" href="css/modules.css?v=13.0.0">
     <link rel="stylesheet" href="css/bygf-themes.css">
     <link rel="stylesheet" href="css/bygf-shell.css">
     <link rel="stylesheet" href="css/bygf-modules.css">
@@ -367,7 +368,7 @@
                                 <input type="number" id="txRecurringInterval" value="1" min="1" max="365" style="width:80px; flex-shrink:0;">
                                 <select id="txRecurringType" style="flex:1;">
                                     <option value="daily">Hari</option>
-                                    <option value="weekly">Minggu</option>
+                                    <option value="weekly" data-en="Week">Minggu</option>
                                     <option value="monthly" selected>Bulan</option>
                                 </select>
                             </div>
@@ -617,6 +618,22 @@
                 </div>
 
                 <div class="form-group" style="padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-light);">
+                    <label for="setLang" class="font-bold" style="display:block;margin-bottom:.35rem;">Bahasa / Language</label>
+                    <select id="setLang" onchange="I18n.setLang(this.value)">
+                        <option value="id">Bahasa Indonesia</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-light);">
+                    <label class="switch-wrapper">
+                        <div><span class="font-bold">Banner Beranda bulanan</span><small class="text-muted" style="display:block;">Gambar dan animasi berbeda tiap bulan di paling atas Beranda</small></div>
+                        <input type="checkbox" id="setBanner" checked onchange="BYBanner.set(this.checked)">
+                        <div class="switch"></div>
+                    </label>
+                </div>
+
+                <div class="form-group" style="padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-light);">
                     <h3 class="font-bold" style="margin-bottom: 0.15rem;">✨ Tema & Tata Letak</h3>
                     <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0.6rem;" id="presetGrid">
                         <button class="preset-card" id="preset-editorial" onclick="App.Theme.changePreset('editorial')">
@@ -659,6 +676,16 @@
                             <div class="preset-card-title">Malam</div>
                             <div class="preset-card-sub">Biru malam, sidebar kaca</div>
                         </button>
+                        <button class="preset-card" id="preset-sakura" onclick="App.Theme.changePreset('sakura')">
+                            <div class="preset-preview" style="background: linear-gradient(135deg,#fdf1f4,#b82d5e);"></div>
+                            <div class="preset-card-title">Sakura</div>
+                            <div class="preset-card-sub">Terang, merah muda lembut</div>
+                        </button>
+                        <button class="preset-card" id="preset-kopi" onclick="App.Theme.changePreset('kopi')">
+                            <div class="preset-preview" style="background: linear-gradient(135deg,#17110d,#e0a458);"></div>
+                            <div class="preset-card-title">Kopi</div>
+                            <div class="preset-card-sub">Gelap, espresso &amp; karamel</div>
+                        </button>
                     </div>
                 </div>
 
@@ -686,6 +713,13 @@
                 </div>
 
                 <div class="form-group" id="updateCard"></div>
+
+                <div class="form-group">
+                    <div class="about-card">
+                        <span data-bylogo="52"></span>
+                        <div><b class="about-name">BYgf</b><small class="text-muted" style="display:block;">Catatan dan keseharian pribadi: keuangan, kuliah, jurnal, pakaian, dan lainnya.</small></div>
+                    </div>
+                </div>
 
                 <div class="form-group">
                     <details class="st-fold st-btn st-box" id="dataFold">
@@ -717,7 +751,7 @@
 
                 <div style="text-align: center; margin-top: 2rem;">
                     <button type="button" class="text-xs font-bold" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:0.5rem;" onclick="App.UI.openChangelog()">📜 Lihat Riwayat Update</button>
-                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v12.10.0</p>
+                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.0.0</p>
                 </div>
             </div>
 
@@ -752,12 +786,16 @@
                         <button type="button" class="kp-week-btn" onclick="KuliahPro.shiftWeek(1)">›</button>
                     </div>
                     <div class="kp-day-strip" id="kpDayStrip"></div>
+                    <button type="button" class="kp-sem-link" onclick="KuliahPro.openSemesterModal()">⚙️ Atur awal semester (minggu ke-1) agar UTS minggu 8 dan UAS minggu 16 terlihat</button>
                 </div>
 
                 <div class="card">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
                         <h3 class="font-bold" id="kpSelectedDayLabel" style="margin:0;">Senin</h3>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="KuliahPro.openCourseModal()">+ Matkul</button>
+                        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="KuliahPro.openExamModal()">📝 + Ujian</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="KuliahPro.openCourseModal()">+ Matkul</button>
+                        </div>
                     </div>
                     <div id="kpScheduleList"></div>
                 </div>
@@ -802,6 +840,55 @@
         </main>
 
         <!-- Modal: Tambah/Ubah Matkul -->
+
+        <div id="kpMoveModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('kpMoveModal')">
+            <div class="modal-content" style="max-width:420px;">
+                <div class="modal-header"><h2>Pindahkan Jadwal</h2><button class="modal-close" aria-label="Tutup" onclick="App.UI.closeModal('kpMoveModal')">&times;</button></div>
+                <form onsubmit="KuliahPro.saveMove(event)">
+                    <input type="hidden" id="kpMoveCourse"><input type="hidden" id="kpMoveOrigin">
+                    <p class="text-muted text-xs" id="kpMoveLabel" style="margin:0 0 .75rem;"></p>
+                    <div class="form-group"><label for="kpMoveDate">Pindah ke tanggal</label><input type="date" id="kpMoveDate" required></div>
+                    <div class="grid-2">
+                        <div class="form-group"><label for="kpMoveStart">Jam mulai</label><input type="time" id="kpMoveStart"></div>
+                        <div class="form-group"><label for="kpMoveEnd">Jam selesai</label><input type="time" id="kpMoveEnd"></div>
+                    </div>
+                    <p class="text-muted text-xs" style="margin:0 0 .75rem;">Jadwal rutin minggu depan tetap ada, jadi di minggu itu matkul ini muncul dua kali.</p>
+                    <div style="display:flex;gap:.6rem;"><button type="button" class="btn btn-secondary" style="flex:1;" onclick="App.UI.closeModal('kpMoveModal')">Batal</button><button type="submit" class="btn btn-primary" style="flex:1;">Pindahkan</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div id="kpExamModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('kpExamModal')">
+            <div class="modal-content" style="max-width:420px;">
+                <div class="modal-header"><h2 id="kpExamModalTitle">Tambah Ujian</h2><button class="modal-close" aria-label="Tutup" onclick="App.UI.closeModal('kpExamModal')">&times;</button></div>
+                <form onsubmit="KuliahPro.saveExam(event)">
+                    <input type="hidden" id="kpExamId">
+                    <div class="grid-2">
+                        <div class="form-group"><label for="kpExamType">Jenis</label><select id="kpExamType"><option value="UTS">📝 UTS (minggu 8)</option><option value="UAS">🎓 UAS (minggu 16)</option></select></div>
+                        <div class="form-group"><label for="kpExamDate">Tanggal</label><input type="date" id="kpExamDate" required></div>
+                    </div>
+                    <div class="form-group"><label for="kpExamCourse">Mata kuliah</label><select id="kpExamCourse" required></select></div>
+                    <div class="grid-2">
+                        <div class="form-group"><label for="kpExamStart">Jam mulai</label><input type="time" id="kpExamStart"></div>
+                        <div class="form-group"><label for="kpExamEnd">Jam selesai</label><input type="time" id="kpExamEnd"></div>
+                    </div>
+                    <div class="form-group"><label for="kpExamLoc">Ruang / link</label><input type="text" id="kpExamLoc" placeholder="cth. Ruang 204"></div>
+                    <div style="display:flex;gap:.6rem;"><button type="button" class="btn btn-danger" id="kpExamDeleteBtn" style="display:none;" aria-label="Hapus ujian" onclick="KuliahPro.deleteExam()">🗑️</button><button type="button" class="btn btn-secondary" style="flex:1;" onclick="App.UI.closeModal('kpExamModal')">Batal</button><button type="submit" class="btn btn-primary" style="flex:1;">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div id="kpSemesterModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('kpSemesterModal')">
+            <div class="modal-content" style="max-width:400px;">
+                <div class="modal-header"><h2>Awal Semester</h2><button class="modal-close" aria-label="Tutup" onclick="App.UI.closeModal('kpSemesterModal')">&times;</button></div>
+                <form onsubmit="KuliahPro.saveSemester(event)">
+                    <div class="form-group"><label for="kpSemStart">Tanggal kuliah minggu ke-1 dimulai</label><input type="date" id="kpSemStart"></div>
+                    <p class="text-muted text-xs" style="margin:0 0 .75rem;">Dipakai untuk menghitung nomor minggu. Minggu ke-8 ditandai UTS dan minggu ke-16 ditandai UAS. Kosongkan untuk menghapus.</p>
+                    <div style="display:flex;gap:.6rem;"><button type="button" class="btn btn-secondary" style="flex:1;" onclick="App.UI.closeModal('kpSemesterModal')">Batal</button><button type="submit" class="btn btn-primary" style="flex:1;">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+
         <div id="kpCourseModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('kpCourseModal')">
             <div class="modal-content" style="max-width:460px;">
                 <div class="modal-header">
@@ -1092,7 +1179,7 @@
     <div id="scanModal" class="modal-overlay" onclick="if(event.target===this) App.QuickScan.close()">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>📸 Input Cepat dari Screenshot</h2>
+                <h2 class="brand-h2"><span data-bylogo="24"></span>📸 Input Cepat dari Screenshot</h2>
                 <button class="modal-close" onclick="App.QuickScan.close()">&times;</button>
             </div>
 
@@ -1389,6 +1476,11 @@
     <script src="js/modules/packing.js"></script>
     <script src="js/modules/wrapped.js"></script>
     <script src="js/modules/fun.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/i18n/en-ui.js"></script>
+    <script src="js/i18n/en-app.js"></script>
+    <script src="js/modules/brand.js"></script>
+    <script src="js/modules/banner.js"></script>
     <script src="js/modules/home.js"></script>
     <script src="js/modules/search.js"></script>
     <script src="js/bottom-nav.js"></script>

@@ -27,7 +27,7 @@
         }
 
         // ---- storage ----
-        function emptyState(){ return { courses:[], overrides:{}, attendance:{}, tasks:[] }; }
+        function emptyState(){ return { courses:[], overrides:{}, attendance:{}, tasks:[], exams:[], semesterStart:'' }; }
         function loadState(){
             try{
                 const raw = localStorage.getItem(KP_LS);
@@ -37,7 +37,9 @@
                     courses: Array.isArray(s.courses) ? s.courses : [],
                     overrides: (s.overrides && typeof s.overrides === 'object') ? s.overrides : {},
                     attendance: (s.attendance && typeof s.attendance === 'object') ? s.attendance : {},
-                    tasks: Array.isArray(s.tasks) ? s.tasks : []
+                    tasks: Array.isArray(s.tasks) ? s.tasks : [],
+                    exams: Array.isArray(s.exams) ? s.exams : [],
+                    semesterStart: typeof s.semesterStart === 'string' ? s.semesterStart : ''
                 };
             }catch(e){ return emptyState(); }
         }
@@ -63,7 +65,9 @@
                     courses: Array.isArray(dataObj.courses) ? dataObj.courses : [],
                     overrides: (dataObj.overrides && typeof dataObj.overrides === 'object') ? dataObj.overrides : {},
                     attendance: (dataObj.attendance && typeof dataObj.attendance === 'object') ? dataObj.attendance : {},
-                    tasks: Array.isArray(dataObj.tasks) ? dataObj.tasks : []
+                    tasks: Array.isArray(dataObj.tasks) ? dataObj.tasks : [],
+                    exams: Array.isArray(dataObj.exams) ? dataObj.exams : [],
+                    semesterStart: typeof dataObj.semesterStart === 'string' ? dataObj.semesterStart : ''
                 };
                 localStorage.setItem(KP_LS, JSON.stringify(clean));
                 state = clean;
@@ -88,10 +92,12 @@
         function overrideKey(courseId, dateISO){ return courseId + '_' + dateISO; }
         function courseById(id){ return state.courses.find(c => c.id === id); }
 
+        // Pindah jadwal: override matkul+tanggal asal berisi `movedTo` (tanggal tujuan).
+        // Di tanggal asal kartu ditandai "dipindah" (isMoved), di tanggal tujuan muncul kartu pindahan (isMovedIn).
         function getOccurrencesForDate(date){
             const dISO = isoDate(date);
             const kpIdx = jsIdxToKpIdx(date.getDay());
-            return state.courses
+            const list = state.courses
                 .filter(c => c.hari === kpIdx)
                 .map(c => {
                     const ov = state.overrides[overrideKey(c.id, dISO)];
@@ -106,10 +112,39 @@
                         lokasi: merged.lokasi,
                         mode: merged.mode,
                         isLibur: !!(ov && ov.libur),
+                        isMoved: !!(ov && ov.movedTo),
+                        movedTo: (ov && ov.movedTo) || '',
                         isOverridden: !!ov
                     };
-                })
-                .sort((a,b) => (a.jamMulai||'').localeCompare(b.jamMulai||''));
+                });
+            Object.keys(state.overrides).forEach(k => {
+                const ov = state.overrides[k];
+                if(!ov || ov.movedTo !== dISO) return;
+                const i = k.lastIndexOf('_');
+                const c = courseById(k.slice(0, i));
+                if(!c) return;
+                const merged = Object.assign({}, c, ov);
+                list.push({
+                    courseId: c.id, dateISO: dISO, originISO: k.slice(i + 1),
+                    nama: merged.nama,
+                    jamMulai: ov.movedJamMulai || merged.jamMulai,
+                    jamSelesai: ov.movedJamSelesai || merged.jamSelesai,
+                    sks: merged.sks, lokasi: merged.lokasi, mode: merged.mode,
+                    isLibur: false, isMoved: false, movedTo: '', isOverridden: false, isMovedIn: true
+                });
+            });
+            return list.sort((a,b) => (a.jamMulai||'').localeCompare(b.jamMulai||''));
+        }
+
+        // ---- Semester & ujian (UTS minggu 8, UAS minggu 16) ----
+        const EXAM_WEEKS = { 8: 'UTS', 16: 'UAS' };
+        function semesterWeekNo(monday){
+            const start = parseISODate(state.semesterStart);
+            if(!start) return 0;
+            return Math.round((monday - mondayOf(start)) / (7 * 86400000)) + 1;
+        }
+        function examsOnDate(dISO){
+            return state.exams.filter(x => x.dateISO === dISO).sort((a,b) => (a.jamMulai||'').localeCompare(b.jamMulai||''));
         }
 
         // ---- render: header total sks ----
@@ -125,7 +160,15 @@
             const label = document.getElementById('kpWeekLabel');
             const monday = currentWeekStart;
             const sunday = addDays(monday, 6);
-            if(label) label.textContent = `${monday.getDate()} ${MONTH_NAMES[monday.getMonth()]} — ${sunday.getDate()} ${MONTH_NAMES[sunday.getMonth()]} ${sunday.getFullYear()}`;
+            if(label){
+                const wk = semesterWeekNo(monday);
+                const range = `${monday.getDate()} ${MONTH_NAMES[monday.getMonth()]} - ${sunday.getDate()} ${MONTH_NAMES[sunday.getMonth()]} ${sunday.getFullYear()}`;
+                const exam = EXAM_WEEKS[wk];
+                const wkHtml = wk >= 1 && wk <= 16 ? `<div class="kp-week-no${exam ? ' is-exam' : ''}">Minggu ke-${wk}${exam ? ' · ' + (exam === 'UTS' ? '📝 UTS' : '🎓 UAS') : ''}</div>` : (state.semesterStart ? '<div class="kp-week-no">Di luar semester</div>' : '');
+                label.innerHTML = `<div>${range}</div>${wkHtml}`;
+            }
+            const semLink = document.querySelector('.kp-sem-link');
+            if(semLink) semLink.textContent = state.semesterStart ? `⚙️ Awal semester: ${fmtDateLabel(parseISODate(state.semesterStart))} (ubah)` : '⚙️ Atur awal semester (minggu ke-1) agar UTS minggu 8 dan UAS minggu 16 terlihat';
 
             const strip = document.getElementById('kpDayStrip');
             if(!strip) return;
@@ -134,10 +177,11 @@
             for(let i=0;i<7;i++){
                 const d = addDays(monday, i);
                 const dISO = isoDate(d);
-                const occ = getOccurrencesForDate(d).filter(o => !o.isLibur);
+                const occ = getOccurrencesForDate(d).filter(o => !o.isLibur && !o.isMoved);
+                const hasExam = examsOnDate(dISO).length > 0;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'kp-day-btn' + (i===selectedDayIdx ? ' active' : '') + (dISO===todayISOStr ? ' is-today' : '') + (occ.length ? ' has-class' : '');
+                btn.className = 'kp-day-btn' + (i===selectedDayIdx ? ' active' : '') + (dISO===todayISOStr ? ' is-today' : '') + ((occ.length || hasExam) ? ' has-class' : '') + (hasExam ? ' has-exam' : '');
                 btn.innerHTML = `<span class="kp-day-name">${DAY_SHORT[i]}</span><span class="kp-day-num">${d.getDate()}</span><span class="kp-day-dot"></span>`;
                 btn.addEventListener('click', () => { selectedDayIdx = i; renderWeekStrip(); renderScheduleList(); });
                 strip.appendChild(btn);
@@ -168,12 +212,38 @@
 
             renderUnscheduled();
             const occ = getOccurrencesForDate(date);
-            if(!occ.length){
+            const exams = examsOnDate(isoDate(date));
+            const examHtml = exams.map(x => {
+                const c = courseById(x.courseId);
+                return `<div class="kp-class-card kp-exam-card">
+                    <div class="kp-class-main">
+                        <div class="kp-class-title">${escapeHtml(c ? c.nama : 'Matkul')} <span class="kp-tag kp-tag-warning">${x.type === 'UAS' ? '🎓 UAS' : '📝 UTS'}</span></div>
+                        <div class="kp-class-meta"><span>⏰ ${x.jamMulai||'-'} - ${x.jamSelesai||'-'}</span><span>📍 ${escapeHtml(x.lokasi||'-')}</span></div>
+                    </div>
+                    <div class="kp-class-actions"><button type="button" class="kp-icon-btn" title="Ubah ujian" aria-label="Ubah ujian" onclick="KuliahPro.openExamModal('${x.id}')">✏️</button></div>
+                </div>`;
+            }).join('');
+            if(!occ.length && !exams.length){
                 listEl.innerHTML = `<div class="kp-empty">Belum ada matkul di hari ini. Yuk tambahkan 👆</div>`;
                 updateTotalSks();
                 return;
             }
-            listEl.innerHTML = occ.map(o => {
+            listEl.innerHTML = examHtml + occ.map(o => {
+                if(o.isMoved){
+                    return `<div class="kp-class-card is-libur"><div class="kp-class-main">
+                        <div class="kp-class-title">${escapeHtml(o.nama)} <span class="kp-tag kp-tag-muted">🔀 Dipindah ke ${fmtDateLabel(parseISODate(o.movedTo))}</span></div>
+                        <div class="kp-class-meta"><span>⏰ ${o.jamMulai||'-'} - ${o.jamSelesai||'-'}</span></div></div>
+                        <div class="kp-class-actions"><button type="button" class="kp-icon-btn" title="Batalkan pindah" aria-label="Batalkan pindah" onclick="KuliahPro.undoMove('${o.courseId}','${o.dateISO}')">↩️</button></div></div>`;
+                }
+                if(o.isMovedIn){
+                    return `<div class="kp-class-card is-override"><div class="kp-class-main">
+                        <div class="kp-class-title">${escapeHtml(o.nama)} <span class="kp-tag kp-tag-warning">🔀 Pindahan dari ${fmtDateLabel(parseISODate(o.originISO))}</span></div>
+                        <div class="kp-class-meta"><span>⏰ ${o.jamMulai||'-'} - ${o.jamSelesai||'-'}</span><span>📚 ${o.sks||0} SKS</span><span>📍 ${escapeHtml(o.lokasi||'-')}</span></div></div>
+                        <div class="kp-class-actions">
+                            <button type="button" class="kp-icon-btn" title="Ubah tanggal pindah" aria-label="Ubah tanggal pindah" onclick="KuliahPro.openMoveModal('${o.courseId}','${o.originISO}')">🔀</button>
+                            <button type="button" class="kp-icon-btn" title="Batalkan pindah" aria-label="Batalkan pindah" onclick="KuliahPro.undoMove('${o.courseId}','${o.originISO}')">↩️</button>
+                        </div></div>`;
+                }
                 const modeBadge = o.isLibur ? `<span class="kp-tag kp-tag-muted">🏖️ Libur</span>`
                     : (o.mode === 'online' ? `<span class="kp-tag" style="background:var(--success-light);color:var(--success-dark);">💻 Online</span>` : `<span class="kp-tag" style="background:var(--primary-light);color:var(--primary-dark);">🏫 Offline</span>`);
                 const overrideBadge = (o.isOverridden && !o.isLibur) ? `<span class="kp-tag kp-tag-warning">Diubah minggu ini</span>` : '';
@@ -188,7 +258,8 @@
                     </div>
                     <div class="kp-class-actions">
                         <button type="button" class="kp-icon-btn" title="Ubah" onclick="KuliahPro.openCourseModal('${o.courseId}','${o.dateISO}')">✏️</button>
-                        <button type="button" class="kp-icon-btn" title="${o.isLibur?'Batalkan libur':'Liburkan minggu ini'}" onclick="KuliahPro.toggleLiburWeek('${o.courseId}','${o.dateISO}')">${o.isLibur?'↩️':'🏖️'}</button>
+                        <button type="button" class="kp-icon-btn" title="${o.isLibur?'Batalkan libur':'Liburkan minggu ini'}" aria-label="${o.isLibur?'Batalkan libur':'Liburkan minggu ini'}" onclick="KuliahPro.toggleLiburWeek('${o.courseId}','${o.dateISO}')">${o.isLibur?'↩️':'🏖️'}</button>
+                        ${o.isLibur ? '' : `<button type="button" class="kp-icon-btn" title="Pindahkan ke tanggal lain" aria-label="Pindahkan ke tanggal lain" onclick="KuliahPro.openMoveModal('${o.courseId}','${o.dateISO}')">🔀</button>`}
                     </div>
                 </div>`;
             }).join('');
@@ -307,6 +378,7 @@
             const yes = await App.UI.confirm('Hapus matkul ini beserta seluruh jadwalnya? Riwayat absensi, tugas, dan Catatan Kuliah terkait tidak akan terhapus.');
             if(!yes) return;
             state.courses = state.courses.filter(c => c.id !== id);
+            state.exams = state.exams.filter(x => x.courseId !== id);
             Object.keys(state.overrides).forEach(k => { if(k.indexOf(id+'_')===0) delete state.overrides[k]; });
             saveState();
             App.UI.closeModal('kpCourseModal');
@@ -346,7 +418,7 @@
             const dateInput = document.getElementById('kpAbsenDate');
             const dISO = dateInput.value || isoDate(new Date());
             const d = parseISODate(dISO);
-            const occ = getOccurrencesForDate(d);
+            const occ = getOccurrencesForDate(d).filter(o => !o.isMoved);
             const wrap = document.getElementById('kpAbsenToday');
             if(!occ.length){
                 wrap.innerHTML = `<div class="kp-empty">Tidak ada matkul terjadwal di tanggal ini.</div>`;
@@ -603,6 +675,123 @@
             updateTaskBadge();
         }
 
+        // ---- Pindah jadwal ke tanggal lain ----
+        function openMoveModal(courseId, originISO){
+            const c = courseById(courseId);
+            if(!c) return;
+            const ov = state.overrides[overrideKey(courseId, originISO)] || {};
+            const base = Object.assign({}, c, ov);
+            document.getElementById('kpMoveCourse').value = courseId;
+            document.getElementById('kpMoveOrigin').value = originISO;
+            document.getElementById('kpMoveLabel').textContent = `${c.nama}, ${fmtDateLabel(parseISODate(originISO))}`;
+            const defaultTarget = ov.movedTo || isoDate(addDays(parseISODate(originISO), 7));
+            document.getElementById('kpMoveDate').value = defaultTarget;
+            document.getElementById('kpMoveStart').value = ov.movedJamMulai || base.jamMulai || '';
+            document.getElementById('kpMoveEnd').value = ov.movedJamSelesai || base.jamSelesai || '';
+            App.UI.showModal('kpMoveModal');
+        }
+
+        function saveMove(e){
+            e.preventDefault();
+            const courseId = document.getElementById('kpMoveCourse').value;
+            const originISO = document.getElementById('kpMoveOrigin').value;
+            const target = document.getElementById('kpMoveDate').value;
+            const start = document.getElementById('kpMoveStart').value;
+            const end = document.getElementById('kpMoveEnd').value;
+            if(!target){ App.UI.showToast('Pilih tanggal tujuan', 'error'); return; }
+            if(target === originISO){ App.UI.showToast('Tanggal tujuan sama dengan tanggal asal', 'error'); return; }
+            if(start && end && end <= start){ App.UI.showToast('Jam selesai harus setelah jam mulai', 'error'); return; }
+            const key = overrideKey(courseId, originISO);
+            state.overrides[key] = Object.assign({}, state.overrides[key], { movedTo: target, movedJamMulai: start, movedJamSelesai: end });
+            delete state.overrides[key].libur;
+            saveState();
+            App.UI.closeModal('kpMoveModal');
+            const d = parseISODate(target);
+            currentWeekStart = mondayOf(d); selectedDayIdx = jsIdxToKpIdx(d.getDay());
+            renderWeekStrip(); renderScheduleList();
+            App.UI.showToast(`Dipindah ke ${fmtDateLabel(d)}`, 'success');
+        }
+
+        function undoMove(courseId, originISO){
+            const key = overrideKey(courseId, originISO);
+            const ov = state.overrides[key];
+            if(!ov) return;
+            delete ov.movedTo; delete ov.movedJamMulai; delete ov.movedJamSelesai;
+            if(Object.keys(ov).length === 0) delete state.overrides[key];
+            saveState();
+            const o = parseISODate(originISO);
+            currentWeekStart = mondayOf(o); selectedDayIdx = jsIdxToKpIdx(o.getDay());
+            renderWeekStrip(); renderScheduleList();
+            App.UI.showToast('Jadwal dikembalikan ke tanggal asal', 'success');
+        }
+
+        // ---- Ujian UTS / UAS ----
+        function openExamModal(examId){
+            if(!state.courses.length){ App.UI.showToast('Tambahkan matkul dulu', 'error'); return; }
+            const x = examId ? state.exams.find(e => e.id === examId) : null;
+            const examSel = document.getElementById('kpExamCourse');
+            fillCourseSelect(examSel, x ? x.courseId : '');
+            if(examSel.options[0] && !examSel.options[0].value) examSel.remove(0);
+            const wk = semesterWeekNo(currentWeekStart);
+            document.getElementById('kpExamId').value = x ? x.id : '';
+            document.getElementById('kpExamModalTitle').textContent = x ? 'Ubah Ujian' : 'Tambah Ujian';
+            document.getElementById('kpExamType').value = x ? x.type : (wk >= 9 ? 'UAS' : 'UTS');
+            document.getElementById('kpExamDate').value = x ? x.dateISO : isoDate(addDays(currentWeekStart, selectedDayIdx));
+            document.getElementById('kpExamStart').value = x ? x.jamMulai : '';
+            document.getElementById('kpExamEnd').value = x ? x.jamSelesai : '';
+            document.getElementById('kpExamLoc').value = x ? x.lokasi : '';
+            document.getElementById('kpExamDeleteBtn').style.display = x ? 'inline-flex' : 'none';
+            App.UI.showModal('kpExamModal');
+        }
+
+        function saveExam(e){
+            e.preventDefault();
+            const id = document.getElementById('kpExamId').value;
+            const rec = {
+                id: id || uid(),
+                courseId: document.getElementById('kpExamCourse').value,
+                type: document.getElementById('kpExamType').value === 'UAS' ? 'UAS' : 'UTS',
+                dateISO: document.getElementById('kpExamDate').value,
+                jamMulai: document.getElementById('kpExamStart').value,
+                jamSelesai: document.getElementById('kpExamEnd').value,
+                lokasi: document.getElementById('kpExamLoc').value.trim()
+            };
+            if(!rec.courseId || !rec.dateISO){ App.UI.showToast('Matkul dan tanggal wajib diisi', 'error'); return; }
+            if(rec.jamMulai && rec.jamSelesai && rec.jamSelesai <= rec.jamMulai){ App.UI.showToast('Jam selesai harus setelah jam mulai', 'error'); return; }
+            const i = state.exams.findIndex(x => x.id === rec.id);
+            if(i >= 0) state.exams[i] = rec; else state.exams.push(rec);
+            saveState();
+            App.UI.closeModal('kpExamModal');
+            const d = parseISODate(rec.dateISO);
+            currentWeekStart = mondayOf(d); selectedDayIdx = jsIdxToKpIdx(d.getDay());
+            renderWeekStrip(); renderScheduleList();
+            App.UI.showToast(`${rec.type} disimpan`, 'success');
+        }
+
+        async function deleteExam(){
+            const id = document.getElementById('kpExamId').value;
+            if(!id) return;
+            if(!await App.UI.confirm('Hapus jadwal ujian ini?')) return;
+            state.exams = state.exams.filter(x => x.id !== id);
+            saveState();
+            App.UI.closeModal('kpExamModal');
+            renderWeekStrip(); renderScheduleList();
+        }
+
+        function openSemesterModal(){
+            document.getElementById('kpSemStart').value = state.semesterStart || '';
+            App.UI.showModal('kpSemesterModal');
+        }
+
+        function saveSemester(e){
+            e.preventDefault();
+            state.semesterStart = document.getElementById('kpSemStart').value || '';
+            saveState();
+            App.UI.closeModal('kpSemesterModal');
+            renderWeekStrip(); renderScheduleList();
+            App.UI.showToast(state.semesterStart ? 'Awal semester disimpan' : 'Awal semester dihapus', 'success');
+        }
+
         // ---- init ----
         function init(){
             renderWeekStrip();
@@ -632,10 +821,10 @@
 
         function todaySchedule(){
             const t = new Date(), iso = isoDate(t);
-            return getOccurrencesForDate(t).map(o => { const rec = state.attendance[attendKey(o.courseId, iso)]; return { courseId: o.courseId, nama: o.nama, jamMulai: o.jamMulai, jamSelesai: o.jamSelesai, lokasi: o.lokasi, mode: o.mode, libur: o.isLibur, status: rec ? rec.status : '' }; });
+            return getOccurrencesForDate(t).filter(o => !o.isMoved).map(o => { const rec = state.attendance[attendKey(o.courseId, iso)]; return { courseId: o.courseId, nama: o.nama, jamMulai: o.jamMulai, jamSelesai: o.jamSelesai, lokasi: o.lokasi, mode: o.mode, libur: o.isLibur, status: rec ? rec.status : '' }; });
         }
         // Jumlah matkul pada satu tanggal (YYYY-MM-DD); matkul yang diliburkan tidak dihitung. Dipakai modul Lemari.
-        function classCount(dateISO){ const d = parseISODate(dateISO); return d ? getOccurrencesForDate(d).filter(o => !o.isLibur).length : 0; }
+        function classCount(dateISO){ const d = parseISODate(dateISO); return d ? getOccurrencesForDate(d).filter(o => !o.isLibur && !o.isMoved).length : 0; }
         function getTasks(){ return state.tasks.map(t => ({ id: t.id, judul: t.judul, courseId: t.courseId, deadline: t.deadline, done: !!t.done, matkul: (courseById(t.courseId) || {}).nama || '' })); }
         // Statistik kehadiran per matkul (libur tidak dihitung). Peringatan bila kehadiran < 75% atau tidak hadir >= 3 kali.
         function attendanceStats(){
@@ -665,7 +854,7 @@
             for(let i = 0; i < (days || 7); i++){
                 const d = new Date(base); d.setDate(base.getDate() + i);
                 getOccurrencesForDate(d).forEach(o => {
-                    if(o.isLibur || !o.jamMulai) return;
+                    if(o.isLibur || o.isMoved || !o.jamMulai) return;
                     const rec = state.attendance[attendKey(o.courseId, o.dateISO)];
                     out.push({ courseId:o.courseId, dateISO:o.dateISO, nama:o.nama, jamMulai:o.jamMulai, jamSelesai:o.jamSelesai, lokasi:o.lokasi||'', mode:o.mode, recorded: !!rec });
                 });
@@ -675,6 +864,7 @@
         window.KuliahPro = {
             getCourses, ensureCourse, todaySchedule, classCount, getTasks, attendanceStats, upcomingClasses, getAttendance: () => state.attendance,
             switchTab, shiftWeek, openCourseModal, saveCourse, deleteCourse, setScope, toggleLiburWeek,
+            openMoveModal, saveMove, undoMove, openExamModal, saveExam, deleteExam, openSemesterModal, saveSemester,
             markHadir, openAttendanceModal, saveAttendanceReason, deleteAttendance,
             openTaskModal, saveTask, deleteTask, toggleTaskDone
         };

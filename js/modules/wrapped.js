@@ -159,7 +159,7 @@
         if (s.big) { let fs = 170; x.font = `800 ${fs}px ${F}`; while (x.measureText(s.big).width > W - 160 && fs > 60) { fs -= 8; x.font = `800 ${fs}px ${F}`; } y += 30; x.fillText(s.big, 80, y + fs * .6); y += fs * .6 + 30; }
         if (s.sub) { x.font = `500 44px ${F}`; x.globalAlpha = .92; wrap(x, s.sub, W - 160).forEach(l => { x.fillText(l, 80, y + 50); y += 58; }); x.globalAlpha = 1; y += 30; }
         x.font = `600 42px ${F}`; s.rows.slice(0, 8).forEach(([a, b]) => { x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(80, y, W - 160, 84); x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(a, 104, y + 56); x.textAlign = 'right'; x.fillText(b, W - 104, y + 56); y += 100; });
-        x.textAlign = 'center'; x.font = `600 34px ${F}`; x.globalAlpha = .7; x.fillText('BYgf Wrapped', W / 2, H - 60);
+        x.font = `600 34px ${F}`; x.globalAlpha = .85; const lw = x.measureText('BYgf Wrapped').width, lx = (W - (lw + 64)) / 2; if (window.BYLogo) BYLogo.draw(x, lx, H - 100, 48, '#ffffff', s.c[0]); x.textAlign = 'left'; x.fillText('BYgf Wrapped', lx + 64, H - 62); x.globalAlpha = 1;
         return new Promise(res => c.toBlob(b => res(b), 'image/png'));
     }
 

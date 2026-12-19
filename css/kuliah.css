@@ -67,3 +67,11 @@
 .kp-scope-choice { display: flex; gap: 0.6rem; }
 .kp-scope-opt { flex: 1; padding: 0.7rem; border: 1.5px solid var(--border-light); border-radius: var(--radius-md); text-align: center; cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); transition: var(--transition-fast); }
 .kp-scope-opt.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+
+/* v13: nomor minggu, ujian, pindah jadwal */
+.kp-week-no { margin-top: .15rem; font-size: .72rem; font-weight: 700; color: var(--text-muted); }
+.kp-week-no.is-exam { color: var(--warning-dark); }
+.kp-class-card.kp-exam-card { border-left-color: var(--danger); background: var(--danger-light); }
+.kp-day-btn.has-exam .kp-day-dot { background: var(--danger); opacity: 1; }
+.kp-sem-link { display: block; width: 100%; margin-top: .75rem; padding: .4rem 0; background: none; border: 0; text-align: left; font: inherit; font-size: .74rem; color: var(--text-muted); text-decoration: underline; }
+.kp-sem-link:hover { color: var(--primary); }

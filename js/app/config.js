@@ -24,6 +24,14 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.0.0', date: 'Januari 2027', items: [
+            'Kuliah: minggu ke-8 ditandai UTS dan minggu ke-16 ditandai UAS (atur awal semester sekali), plus jadwal ujian per matkul dengan tanggal, jam, dan ruang.',
+            'Kuliah: jadwal bisa dipindah ke tanggal lain (tombol 🔀). Jadwal rutin tetap ada, jadi minggu itu matkulnya muncul dua kali. Bisa dibatalkan kapan saja (↩️).',
+            'Banner Beranda: tiap bulan (Januari sampai Desember) punya warna, animasi, dan kalimat sendiri. Bisa dimatikan di Pengaturan.',
+            'Dua tema baru: Sakura (terang, merah muda) dan Kopi (gelap, espresso dan karamel).',
+            'Logo BYgf kini tampil di lebih banyak tempat: ikon tab browser, banner, Pengaturan (Tentang), dialog Suara dan Scan, serta gambar Wrapped yang dibagikan.',
+            'Bahasa: pilih Indonesia atau English di Pengaturan. Menu, formulir, Kuliah, Beranda, dan Keuangan sudah lengkap; modul lain menyusul bertahap (teks yang belum diterjemahkan tetap tampil Indonesia).'
+        ] },
         { version: 'v12.10.0', date: 'Desember 2026', items: [
             'Teks tipis (keterangan kecil, tanggal, placeholder) kini lebih gelap/terang di semua 8 tema sehingga terbaca jelas, sebelumnya kontrasnya di bawah standar.',
             'Navigasi keyboard: setiap tombol dan tautan punya cincin fokus yang terlihat, dan tombol Esc menutup dialog teratas.',

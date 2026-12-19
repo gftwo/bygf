@@ -1,7 +1,7 @@
 /* BYgf — Service worker: membuat aplikasi bisa dibuka offline (hanya cache aset; TANPA notifikasi push).
    Strategi: file aplikasi = jaringan dulu (selalu dapat versi terbaru saat online), cache sebagai cadangan offline.
    Data pengguna tidak disimpan di sini — tetap di localStorage + Firebase. Naikkan VERSION saat merilis agar cache lama dibersihkan. */
-const VERSION = 'bygf-v12.10.0';
+const VERSION = 'bygf-v13.0.0';
 const PRECACHE = [
  "./",
  "css/auth.css",
@@ -27,6 +27,7 @@ const PRECACHE = [
  "img/cards/ovo.webp",
  "icons/apple-touch-icon.png",
  "icons/favicon-48.png",
+ "icons/brand/bygf-mark.svg",
  "icons/icon-192.png",
  "icons/icon-512.png",
  "icons/icon-maskable-512.png",
@@ -69,6 +70,11 @@ const PRECACHE = [
  "js/modules/packing.js",
  "js/modules/wrapped.js",
  "js/modules/fun.js",
+ "js/i18n.js",
+ "js/i18n/en-ui.js",
+ "js/i18n/en-app.js",
+ "js/modules/banner.js",
+ "js/modules/brand.js",
  "js/modules/home.js",
  "js/modules/journal.js",
  "js/modules/vault.js",

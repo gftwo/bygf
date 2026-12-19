@@ -22,7 +22,7 @@ App.Voice = {
         const m = document.createElement('div');
         m.id = 'voiceModal'; m.className = 'modal-overlay'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Catat dengan suara');
         m.innerHTML = `<div class="modal-content">
-            <div class="modal-header"><h2>🎤 Catat dengan Suara</h2><button type="button" class="modal-close" data-v="close" aria-label="Tutup">&times;</button></div>
+            <div class="modal-header"><h2 class="brand-h2"><span data-bylogo="24"></span>🎤 Catat dengan Suara</h2><button type="button" class="modal-close" data-v="close" aria-label="Tutup">&times;</button></div>
             <p class="text-xs text-muted" style="margin-bottom:.6rem;">Ucapkan atau ketik, misalnya: <i>"hari ini beli kopi 25 ribu pakai dana, transfer dari seabank ke gopay 500 ribu"</i>. Hasilnya bisa dicek dulu sebelum disimpan.</p>
             <textarea id="voiceText" class="vc-text" rows="3" placeholder="Ketik di sini, atau ketuk 🎤 di keyboard / tombol di bawah"></textarea>
             <div class="vc-actions">

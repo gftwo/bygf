@@ -201,3 +201,47 @@
 :root[data-theme-preset="malam"] .text-primary { color: #b9c6ff; }
 :root[data-theme-preset="malam"] .sub-tab-pill.active { background: var(--primary-gradient); color: #fff; }
 :root[data-theme-preset="malam"] .app-header { border-bottom-color: rgba(190,205,255,.2); }
+
+/* ---------- 9. SAKURA (terang, merah muda lembut) — v13. Navigasi: sidebar bawaan ---------- */
+:root[data-theme-preset="sakura"] {
+    --hue-primary: 340;
+    --font-display: 'Fraunces', Georgia, serif; --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --bg-body: #fdf1f4; --bg-surface: #ffffff; --bg-surface-hover: #fbe6ec; --bg-glass: rgba(255,255,255,.9);
+    --text-main: #3a1f2b; --text-muted: #7a5565; --text-light: #82566a;
+    --border-light: #f3d9e1; --border-medium: #e8bfcd;
+    --primary: hsl(var(--hue-primary), 62%, 42%); --primary-dark: hsl(var(--hue-primary), 66%, 32%);
+    --primary-light: hsl(var(--hue-primary), 70%, 94%);
+    --primary-gradient: linear-gradient(135deg, hsl(var(--hue-primary), 62%, 42%), hsl(calc(var(--hue-primary) + 14), 60%, 48%));
+    --success: #2f8a63; --success-dark: #206b4a; --success-light: #daf0e5;
+    --danger: #c43a50; --danger-dark: #9d2b3d; --danger-light: #fbdfe4;
+    --warning: #bd8219; --warning-dark: #92620f; --warning-light: #f8ebc9;
+    --shadow-sm: 0 1px 2px rgba(90,40,60,.07); --shadow-md: 0 8px 22px -12px rgba(120,40,70,.25);
+    --shadow-lg: 0 16px 38px -16px rgba(120,40,70,.32); --shadow-float: 0 24px 50px -18px rgba(120,40,70,.4);
+    --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 28px;
+    --nav-bg: #ffffff; --nav-fg: #3a1f2b; --nav-dim: #8d6676; --nav-hover: rgba(184,45,94,.08);
+    --nav-active-bg: var(--primary-gradient); --nav-active-fg: #ffffff;
+}
+:root[data-theme-preset="sakura"] .ambient-bg { background: radial-gradient(circle at 0% 0%, hsla(var(--hue-primary), 80%, 80%, .35), transparent 46%), radial-gradient(circle at 100% 100%, hsla(calc(var(--hue-primary) + 40), 70%, 85%, .3), transparent 50%); }
+:root[data-theme-preset="sakura"] .brand-title { font-style: italic; }
+
+/* ---------- 10. KOPI (gelap, cokelat espresso & karamel) — v13. Navigasi: sidebar bawaan ---------- */
+:root[data-theme-preset="kopi"] {
+    --hue-primary: 32;
+    --font-display: 'Fraunces', Georgia, serif; --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --bg-body: #17110d; --bg-surface: #221a14; --bg-surface-hover: #2d231b; --bg-glass: rgba(34,26,20,.88);
+    --text-main: #f3e9dd; --text-muted: #bfae9c; --text-light: #a8957f;
+    --border-light: rgba(230,190,140,.14); --border-medium: rgba(230,190,140,.26);
+    --primary: hsl(var(--hue-primary), 70%, 62%); --primary-dark: hsl(var(--hue-primary), 65%, 50%);
+    --primary-light: hsla(var(--hue-primary), 70%, 62%, .16);
+    --primary-gradient: linear-gradient(135deg, hsl(var(--hue-primary), 70%, 60%), hsl(calc(var(--hue-primary) - 8), 62%, 50%));
+    --success: #6fcf9f; --success-dark: #46b07f; --success-light: rgba(111,207,159,.14);
+    --danger: #ff7d7d; --danger-dark: #f05f5f; --danger-light: rgba(255,125,125,.15);
+    --warning: #f0c060; --warning-dark: #e0a734; --warning-light: rgba(240,192,96,.15);
+    --shadow-sm: 0 0 0 1px rgba(230,190,140,.08); --shadow-md: 0 8px 24px -12px rgba(0,0,0,.6);
+    --shadow-lg: 0 16px 40px -14px rgba(0,0,0,.7); --shadow-float: 0 24px 56px -16px rgba(0,0,0,.8);
+    --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 18px;
+    --nav-bg: #100b08; --nav-fg: #f3e9dd; --nav-dim: #ad9b87; --nav-hover: rgba(230,190,140,.09);
+    --nav-active-bg: var(--primary-gradient); --nav-active-fg: #1a1008;
+}
+:root[data-theme-preset="kopi"] .ambient-bg { background: radial-gradient(circle at 100% 0%, hsla(var(--hue-primary), 80%, 55%, .16), transparent 48%), radial-gradient(circle at 0% 100%, rgba(120,70,30,.2), transparent 52%); }
+:root[data-theme-preset="kopi"] .btn-primary { color: #1a1008; }

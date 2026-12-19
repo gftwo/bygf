@@ -699,3 +699,40 @@ button:disabled, [aria-disabled="true"], select:disabled, input:disabled { curso
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ==========================================================================
+   v13 Banner Beranda bulanan (.bnr). Warna per bulan dari JS (--g1/--g2/--fg);
+   angka bulan besar = motif identitas; partikel hanya CSS, berhenti saat "kurangi gerakan".
+   ========================================================================== */
+.bnr { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius-xl); margin-bottom: 1rem; min-height: 9.5rem; padding: 1.25rem 1.25rem 1.35rem;
+    display: flex; align-items: flex-end; color: var(--fg); background: linear-gradient(120deg, var(--g1), var(--g2)); background-size: 160% 160%; animation: bnrShift 18s ease-in-out infinite alternate; box-shadow: var(--shadow-md); }
+.bnr-num { position: absolute; right: .6rem; top: -.55rem; z-index: -1; font-family: var(--font-display); font-weight: 800; font-size: 7.5rem; line-height: 1; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--fg) 38%, transparent); user-select: none; }
+.bnr-body { min-width: 0; max-width: 34rem; }
+.bnr-kicker { display: block; font-size: .72rem; font-weight: 700; opacity: .92; margin-bottom: .3rem; }
+.bnr-title { margin: 0 0 .25rem; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; color: var(--fg); }
+.bnr-line { margin: 0; font-size: .88rem; line-height: 1.45; color: var(--fg); }
+.bnr-fx { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.bp { position: absolute; left: var(--x); top: 0; display: block; background: var(--c); will-change: transform; opacity: .75; animation-duration: var(--dur); animation-delay: var(--dl); animation-iteration-count: infinite; }
+.bp-snow, .bp-petal, .bp-leaf, .bp-confetti, .bp-rain { animation-name: bnrFall; animation-timing-function: linear; }
+.bp-snow { width: 7px; height: 7px; border-radius: 50%; scale: var(--sc); }
+.bp-petal { width: 10px; height: 10px; border-radius: 50% 0 50% 0; scale: var(--sc); }
+.bp-leaf { width: 12px; height: 12px; border-radius: 0 100% 0 100%; scale: var(--sc); }
+.bp-confetti { width: 6px; height: 11px; border-radius: 1px; scale: var(--sc); }
+.bp-rain { width: 2px; height: 18px; border-radius: 2px; background: linear-gradient(transparent, var(--c)); opacity: .7; }
+.bp-heart { width: 20px; height: 20px; top: auto; bottom: 0; clip-path: path('M10 18 C-4 8 2 -2 10 5 C18 -2 24 8 10 18Z'); scale: var(--sc); animation-name: bnrRise; animation-timing-function: ease-in; }
+.bp-star { width: 12px; height: 12px; top: var(--y); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); scale: var(--sc); animation-name: bnrTwinkle; animation-timing-function: ease-in-out; animation-duration: calc(var(--dur) / 3); }
+@keyframes bnrFall { from { transform: translate(0, -20px) rotate(0); } to { transform: translate(var(--sway), 13rem) rotate(300deg); } }
+@keyframes bnrRise { 0% { transform: translate(0, 10px); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(var(--sway), -12rem); opacity: 0; } }
+@keyframes bnrTwinkle { 0%, 100% { transform: scale(.3) rotate(0); opacity: .2; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes bnrShift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@media (max-width: 520px) { .bnr { min-height: 8.5rem; padding: 1.05rem; } .bnr-title { font-size: 1.35rem; } .bnr-num { font-size: 6rem; } .bp:nth-child(n+11) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bnr, .bp { animation: none !important; } .bp-star { opacity: .8; transform: none; } .bp:not(.bp-star) { display: none; } }
+
+/* v13 logo BYgf di banyak tempat */
+.brand-h2 { display: flex; align-items: center; gap: .5rem; }
+.bylogo { display: inline-flex; flex: none; vertical-align: middle; }
+.bnr-kicker .bylogo { margin-right: .4rem; vertical-align: -4px; }
+.bnr-kicker .bg-logo-bg { fill: rgba(255,255,255,.92); stroke: none; }
+.bnr-kicker .bg-logo-glyph { stroke: var(--g1); }
+.about-card { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.about-name { font-family: var(--font-display); font-size: 1.15rem; }

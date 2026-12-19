@@ -74,7 +74,7 @@
             const tbCard = tb ? card('hm-throw', '📮 Hari ini di masa lalu', `<div class="hm-journal"><span class="hm-emoji">${tb[0].rating ? RATE[tb[0].rating] : '📝'}</span><div><b>${esc(tb[1])} · ${esc(Mx.fmtDate(tb[0].date))}</b><small>${esc((tb[0].good || tb[0].note || tb[0].lesson || tb[0].problem || tb[0].tomorrow || '').slice(0, 140))}</small></div></div>`, `<button type="button" class="hm-link" data-fn="open-journal" data-date="${esc(tb[0].date)}">Baca ›</button>`) : '';
             return { bybi, badgeCard, tbCard };
         })() : { bybi: '', badgeCard: '', tbCard: '' };
-        el.innerHTML = `<div class="mx-head"><div><h2 class="mx-h2">${greeting()}${name ? ', ' + esc(name) : ''} 👋</h2><p class="mx-muted">${esc(Mx.fmtDateLong(t0))}</p></div></div>
+        el.innerHTML = `${window.BYBanner ? BYBanner.html() : ''}<div class="mx-head"><div><h2 class="mx-h2">${greeting()}${name ? ', ' + esc(name) : ''} 👋</h2><p class="mx-muted">${esc(Mx.fmtDateLong(t0))}</p></div></div>
         <div class="hm-quick" role="group" aria-label="Aksi cepat"><button type="button" class="mx-btn" data-go="keuangan" data-sub="input">💸 Catat transaksi</button><button type="button" class="mx-btn" data-go="daily" data-sub="daily-home">✅ Tugas</button><button type="button" class="mx-btn" data-go="kuliah" data-sub="ck-catat">✍️ Catat kuliah</button><button type="button" class="mx-btn" data-go="notes" data-sub="jr-today">📔 Jurnal</button><button type="button" class="mx-btn" data-fn="spin">🎲 Makan apa?</button></div>
         ${fun.bybi}
         <div class="hm-grid">

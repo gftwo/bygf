@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v12.10.0**
+**Versi saat ini: v13.0.0**
 
 ---
 
@@ -63,6 +63,9 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v13.0.0
+UTS/UAS minggu 8 dan 16 + pindah jadwal kuliah (`js/kuliah-pro.js`), banner Beranda bulanan (`js/modules/banner.js`), tema Sakura dan Kopi (`css/bygf-themes.css`), logo di banyak tempat (`js/modules/brand.js`), bahasa Indonesia/English (`js/i18n.js`, kamus `js/i18n/en-*.js`). Data lama tetap kompatibel: Kuliah menambah `exams` dan `semesterStart`, pindah jadwal memakai kunci `movedTo` pada `overrides`.
 
 ### v12.10.0
 Perbaikan UI bertahap (aksesibilitas), tanpa mengubah tata letak: kontras `--text-light` di 8 tema (WCAG AA 4.5:1), cincin fokus keyboard, Esc menutup dialog, nama tombol simbol untuk pembaca layar, area sentuh 44px, zoom layar diizinkan, `prefers-reduced-motion` global. Berkas baru: `js/app/a11y.js`.
