@@ -867,3 +867,9 @@ button:disabled, [aria-disabled="true"], select:disabled, input:disabled { curso
   #authView .auth-panel-header .bg-wordmark .bg-wm { display: block; margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { #authView .auth-wrapper, #authView .auth-hero-icon, #authView .auth-hero::after, #authView .auth-mobile-logo { animation: none; } }
+
+/* Setelan > Notifikasi: pilih tabungan mana yang diingatkan (v13.2.0) */
+.ns-pots { display: flex; flex-wrap: wrap; gap: .35rem; flex-basis: 100%; }
+.ns-pot { border: 1px solid var(--border-medium); background: var(--bg-body); color: var(--text-muted); border-radius: 999px; padding: .28rem .7rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; transition: all .15s; }
+.ns-pot.on { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+.ns-pot:disabled { opacity: .5; cursor: default; }

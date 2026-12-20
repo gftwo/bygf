@@ -289,6 +289,9 @@ App.Notify = {
         const OPTS = [['off', '🔕', 'Mati'], ['normal', '🔔', 'Biasa'], ['stay', '📌', 'Stay']], POP = [['off', '🔕', 'Mati'], ['normal', '🔔', 'Muncul']];
         const row = (k, icon, label, hint, ctl, popup) => `<div class="ns-row${P[k].mode === 'off' ? ' is-off' : ''}"><div class="ns-main"><span class="ns-ic" aria-hidden="true">${icon}</span><div class="ns-tx"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}${ctl ? `<div class="ns-ctl">${ctl}</div>` : ''}</div></div>
             <div class="ns-seg" role="radiogroup" aria-label="Mode ${label}">${(popup ? POP : OPTS).map(([v, ic, lb]) => `<button type="button" role="radio" aria-checked="${P[k].mode === v}" class="ns-opt${P[k].mode === v ? ' on' : ''}" data-ns="${k}|${v}"><span aria-hidden="true">${ic}</span>${lb}</button>`).join('')}</div></div>`;
+        const svApi = window.AppModules && AppModules.has('savings') && AppModules.api ? AppModules.api('savings') : null;
+        const svList = svApi && svApi.reminders ? svApi.reminders() : [];
+        const svPots = svList.length ? `<div class="ns-pots" role="group" aria-label="Tabungan yang diingatkan">${svList.map(q => `<button type="button" class="ns-pot${q.remind ? ' on' : ''}" data-nt-sv="${String(q.id).replace(/[^\w-]/g, '')}" aria-pressed="${q.remind}"${P.savings.mode === 'off' ? ' disabled' : ''}>${q.remind ? '🔔' : '🔕'} ${String(q.icon || '🐷').replace(/[<>&"]/g, '')} ${String(q.name || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))}</button>`).join('')}</div>` : '';
         const sec = (icon, title, rows) => `<section class="ns-sec"><h4>${icon} ${title}</h4>${rows}</section>`;
         const wasOpen = el.querySelector('details.ns-fold') ? el.querySelector('details.ns-fold').open : false;   // ingat buka/tutup saat render ulang
         const stateChip = native ? `<small class="ns-chip ${perm === 'granted' ? 'on' : 'off'}">${perm === 'granted' ? 'Aktif' : 'Belum aktif'}</small>` : '<small class="ns-chip off">Jadwal HP saja</small>';
@@ -298,7 +301,7 @@ App.Notify = {
         ${sec('💰', 'Keuangan',
             row('finance', '💸', 'Catat keuangan harian', 'Hilang saat ada transaksi hari ini', tm('finance', 'time')) +
             row('bills', '📅', 'Tagihan &amp; cicilan', 'H-3, H-1, hari-H · hilang saat lunas', tm('bills', 'time')) +
-            row('savings', '🐷', 'Setoran tabungan', 'Menurut jadwal tiap tabungan · hilang saat periode penuh', tm('savings', 'time')) +
+            row('savings', '🐷', 'Setoran tabungan', 'Harian: hari-H · Mingguan: H-1 &amp; hari-H · Bulanan: H-3, H-1 &amp; hari-H · hilang saat periode penuh', tm('savings', 'time') + svPots) +
             row('recurring', '🔁', 'Transaksi otomatis', 'H-1 dan hari-H · hilang saat dijalankan', tm('recurring', 'time')) +
             row('weekly', '📊', 'Laporan mingguan', 'Hilang saat diketuk', `<label class="ns-f">Hari <select class="ns-in" data-nt="weekly.day"${dis('weekly')} aria-label="Hari laporan">${days.map((n, i) => `<option value="${i}" ${P.weekly.day === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${tm('weekly', 'time')}`))}
         ${sec('🎓', 'Tugas &amp; Kuliah',
@@ -321,6 +324,7 @@ App.Notify = {
         const el = document.getElementById('notifyCard'); if (!el || el._bound) return; el._bound = true;
         el.addEventListener('click', e => { const b = e.target.closest('[data-ns]'); if (!b) return; const [g, m] = b.dataset.ns.split('|'); this.setPref(g, 'mode', m); });
         el.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.nt; if (!k) return; const [g, f] = k.split('.'); let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' || e.target.tagName === 'SELECT' ? parseInt(e.target.value) : e.target.value; if (e.target.type === 'time' && !hhmm(v)) return; this.setPref(g, f, v); });
+        el.addEventListener('click', e => { const b = e.target.closest('[data-nt-sv]'); if (!b) return; const api = window.AppModules && AppModules.has('savings') ? AppModules.api('savings') : null; if (api && api.setRemind) { api.setRemind(b.dataset.ntSv, b.getAttribute('aria-pressed') !== 'true'); this.renderCard(); } });
         el.addEventListener('click', e => { const b = e.target.closest('[data-nt-act]'); if (!b) return; const a = b.dataset.ntAct; if (a === 'enable') this.enable(); else if (a === 'test') this.test(); else if (a === 'battery') this.openBattery(); else if (a === 'exact') this.openExactSettings(); });
     },
     onLoaded() { // dipanggil setelah data akun termuat

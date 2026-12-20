@@ -24,6 +24,9 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.2.1', date: 'Desember 2026', items: [
+            'Pengingat setoran dipindah dari kartu Tabungan ke Setelan > Notifikasi: pilih tabungan mana yang diingatkan, di samping jam dan mode.'
+        ] },
         { version: 'v13.2.0', date: 'Desember 2026', items: [
             'Halaman Masuk/Daftar didesain ulang: kartu lebih lapang, tab dengan pil geser, kolom isian dengan sorotan fokus, tombol bercahaya, dan logo tema di tampilan HP.',
             'Teks bantu yang berlebihan dihapus dari login, pengingat setoran Tabungan, dan label matkul di Lemari.'

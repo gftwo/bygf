@@ -189,7 +189,7 @@
             const dueH = s.due ? `<div class="tbx-due ${dueTone}">📅 Setor ${FREQ[p.freq][0].toLowerCase()} berikutnya: ${esc(fmtDate(s.due.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${dueText(s.due)}${s.due.days <= 3 ? ' ⚠️' : ''} · kurang ${fmtRp(s.due.need)}</div>` : (s.doneNow && !s.done ? `<div class="tbx-due ok">✔ Setoran ${unit} ini sudah full. Mantap!</div>` : '');
             const r = ui.range[p.id] || 'all';
             body = `<div class="tbx-meta"><div><span>TARGET / ${unit.toUpperCase()}</span><b>${fmtRp(s.per)}</b></div><div><span>SISA</span><b>${fmtRp(s.left)}</b></div><div><span>BERUNTUN 🔥</span><b>${s.streak} ${unit}</b></div></div>${dueH}<div class="tb-plan ${tone}"><span>${esc(st)}</span></div>`;
-            body += `@@ACT@@<div class="tbx-rem"><label><input type="checkbox" data-chg="remind" data-id="${esc(p.id)}"${p.remind !== false ? ' checked' : ''}> 🔔 Ingatkan setoran</label></div>
+            body += `@@ACT@@
               <div class="tbx-lbl"><span>Grafik vs rencana</span><span class="tbx-seg"><button type="button" class="${r === 'all' ? 'on' : ''}" data-act="range" data-id="${esc(p.id)}" data-r="all">Semua</button><button type="button" class="${r === '30' ? 'on' : ''}" data-act="range" data-id="${esc(p.id)}" data-r="30">30 hari</button></span></div>${chartHTML(p, s, i)}
               <div class="tbx-lbl"><span>Kalender setoran (${FREQ[p.freq][0].toLowerCase()})</span><span class="mx-muted mx-xs">ketuk untuk setor</span></div><div class="tbx-days" role="group" aria-label="Kalender setoran ${esc(p.name)}">${periodGrid(p, s)}</div>
               <div class="tbx-legend"><span><i class="ok"></i>Full (dicoret)</span><span><i class="warn"></i>Kurang</span><span><i class="bad"></i>Terlewat</span><span><i class="fut"></i>Belum tiba</span></div>`;
@@ -278,7 +278,6 @@
             <div class="mx-two"><div class="mx-field"><label for="tbStart">Mulai menabung</label><input id="tbStart" name="start" type="date" class="mx-input" value="${p ? startOf(p) : t}"></div>
             <div class="mx-field"><label for="tbDue">Batas tanggal terkumpul</label><input id="tbDue" name="due" type="date" class="mx-input" value="${p ? p.due : Mx.addDays(t, 90)}"></div></div>
             <p class="tbx-hint" data-hint></p>
-            <label class="tbx-chk"><input type="checkbox" name="remind"${!p || p.remind !== false ? ' checked' : ''}> 🔔 Ingatkan setoran (H-3, H-1, hari-H seperti tagihan)</label>
             <p class="mx-err" data-err hidden></p>
             <div class="mx-foot">${isNew ? '' : '<button type="button" class="mx-btn mx-btn-danger" data-del>Hapus</button>'}<button type="button" class="mx-btn" data-mx-cancel>Batal</button><button type="submit" class="mx-btn mx-btn-primary">Simpan</button></div></form>`,
             onMount: api => {
@@ -303,7 +302,7 @@
                     if (!name) return fail('Nama wajib diisi');
                     if (due && !isDate(due)) return fail('Tanggal target tidak valid');
                     if (due && target > 0) { if (!isDate(start)) return fail('Tanggal mulai tidak valid'); if (start > due) return fail('Batas tanggal harus setelah tanggal mulai'); if (!periodsOf(start, due, freq)) return fail(`Rentang terlalu panjang untuk setoran ${FREQ[freq][0].toLowerCase()}. Pilih periode yang lebih besar.`); }
-                    const photo = getPhoto(), remind = f.elements.remind.checked;
+                    const photo = getPhoto(), remind = p ? p.remind !== false : true;
                     if (isNew) {
                         const init = parseRp(f.elements.init.value), np = { id: uid(), name, icon, photo, target, due: target ? due : '', start: isDate(start) ? start : '', freq, remind, created: today(), entries: [] };
                         if (init > 0) { const acc = f.elements.initacc.value; np.entries.push({ id: uid(), date: today(), amount: init, note: 'Saldo awal', acc }); rememberAcc(acc); }
@@ -393,17 +392,13 @@
         }
     };
     const hl = i => document.querySelectorAll('#view-' + VIEW + ' .tbx-ring').forEach((el, k) => { el.style.opacity = (i < 0 || k === i) ? 1 : .25; });
-    const onChange = e => {
-        const el = e.target.closest && e.target.closest('[data-chg="remind"]'); if (!el) return; const p = byId(D().pots, el.dataset.id); if (!p) return;
-        p.remind = el.checked; save(); render(); Mx.toast(p.remind ? `Pengingat ${p.name} aktif` : `Pengingat ${p.name} dimatikan`, 'info');
-    };
 
     AppModules.register(KEY, {
         label: 'Tabungan', views: [VIEW], normalize, validate,
         onChange() { refreshBalances(); },
         moves() { const o = []; D().pots.forEach(p => p.entries.forEach(e => { if (e.acc) o.push({ acc: e.acc, delta: -e.amount }); })); return o; },
         init() {
-            const r = root(); if (!r) return; Mx.delegate(r, acts, { change: onChange });
+            const r = root(); if (!r) return; Mx.delegate(r, acts);
             r.addEventListener('mouseover', e => { const g = e.target.closest('.tbx-ring'); if (g) hl(+g.dataset.i); });
             r.addEventListener('mouseout', e => { if (e.target.closest('.tbx-ring')) hl(-1); });
             r.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.tbx-ring'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(+g.dataset.i, true); } });
@@ -415,6 +410,8 @@
         schedule: (p, t) => schedule(p, t || today()),
         periodsOf,
         remindables: t => remindables(t || today()),
+        reminders: () => D().pots.map(q => ({ id: q.id, name: q.name, icon: q.icon, remind: q.remind !== false })),   // dipakai Setelan > Notifikasi
+        setRemind(id, on) { const q = byId(D().pots, id); if (!q) return false; q.remind = !!on; save(); if (root() && root().classList.contains('active')) render(); return true; },
         summary: () => ({ total: total(), count: D().pots.length })
     });
 })();
