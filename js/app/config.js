@@ -24,6 +24,10 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.2.0', date: 'Desember 2026', items: [
+            'Halaman Masuk/Daftar didesain ulang: kartu lebih lapang, tab dengan pil geser, kolom isian dengan sorotan fokus, tombol bercahaya, dan logo tema di tampilan HP.',
+            'Teks bantu yang berlebihan dihapus dari login, pengingat setoran Tabungan, dan label matkul di Lemari.'
+        ] },
         { version: 'v13.1.0', date: 'Desember 2026', items: [
             'Tabungan dirombak: tiap tujuan punya foto sendiri (dari galeri, dikompres seperti Lemari), target nominal, batas tanggal, dan bisa digeser seperti carousel. Data tabungan lama tetap aman.',
             'Setoran harian, mingguan, atau bulanan: tiap periode yang sudah penuh dicoret di kalender setoran. Ada grafik dibanding rencana, rangkaian (streak), dan cincin progres yang bisa diketuk.',

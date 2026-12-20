@@ -41,7 +41,7 @@ App.UI = {
         const loginForm = document.getElementById('loginForm'); const registerForm = document.getElementById('registerForm'); const tabLogin = document.getElementById('tabLogin'); const tabRegister = document.getElementById('tabRegister');
         if (mode === 'login') { loginForm.style.display = 'block'; loginForm.classList.remove('auth-form-slide'); void loginForm.offsetWidth; loginForm.classList.add('auth-form-slide'); registerForm.style.display = 'none'; if (tabLogin) tabLogin.classList.add('active'); if (tabRegister) tabRegister.classList.remove('active'); } 
         else { registerForm.style.display = 'block'; registerForm.classList.remove('auth-form-slide'); void registerForm.offsetWidth; registerForm.classList.add('auth-form-slide'); loginForm.style.display = 'none'; if (tabRegister) tabRegister.classList.add('active'); if (tabLogin) tabLogin.classList.remove('active'); }
-        const subtitle = document.getElementById('authSubtitle'); if (subtitle) subtitle.textContent = mode === 'login' ? 'Catat keuangan, tugas, kuliah, makan, dan ide — semua tersinkron.' : 'Buat akun baru untuk mulai mengelola keuangan.';
+        const subtitle = document.getElementById('authSubtitle'); if (subtitle) subtitle.textContent = mode === 'login' ? '' : 'Buat akun baru untuk mulai mengelola keuangan.';
     },
     togglePwd(inputId, btn) { const input = document.getElementById(inputId); if (!input) return; const isHidden = input.type === 'password'; input.type = isHidden ? 'text' : 'password'; btn.textContent = isHidden ? '🙈' : '👁'; },
     toggleProfileDropdown() {

@@ -813,3 +813,57 @@ button:disabled, [aria-disabled="true"], select:disabled, input:disabled { curso
 .tbx-mi { position: relative; } .tbx-mi > span { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--text-muted); font-size: .9rem; pointer-events: none; } .tbx-mi .mx-input { padding-left: 2.4rem; font-weight: 700; }
 @media (max-width: 520px) { .tbx-sum { grid-template-columns: 1fr; justify-items: center; } .tbx-right { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .tbx-pg, .tbx-dot, .tbx-dc, .tbx-stat, .tbx-ring { transition: none; } .tbx-dc:not(:disabled):hover, .tbx-stat:hover { transform: none; } }
+
+/* ==========================================================================
+   LOGIN / DAFTAR — tampilan baru (v13.2.0). Memakai token tema, jadi ikut 10 tema + mode gelap.
+   Selektor diawali #authView supaya menang atas override per-tema tanpa !important.
+   ========================================================================== */
+#authView .auth-wrapper { max-width: 960px; border-radius: 28px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.28), 0 2px 0 rgba(255,255,255,.4) inset; animation: authRise .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes authRise { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+#authView .auth-orb { opacity: .32; }
+#authView .auth-hero { padding: 3rem 2.6rem; gap: 2rem; isolation: isolate; }
+#authView .auth-hero::after { content: ''; position: absolute; width: 340px; height: 340px; right: -120px; bottom: -120px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 70%); z-index: -1; animation: authGlow 7s ease-in-out infinite; }
+@keyframes authGlow { 0%,100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.18); opacity: 1; } }
+#authView .auth-hero-icon { animation: authFloat 5s ease-in-out infinite; filter: drop-shadow(0 12px 22px rgba(0,0,0,.25)); }
+@keyframes authFloat { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7px) rotate(1.5deg); } }
+#authView .auth-hero h2 { font-size: 2rem; line-height: 1.12; margin-bottom: 0; }
+#authView .auth-hero p:empty { display: none; }
+#authView .auth-hero p:not(:empty) { margin-top: .75rem; }
+#authView .auth-hero-features { gap: .65rem; }
+#authView .auth-feature-item { padding: .65rem .8rem; border-radius: 14px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); transition: transform .25s, background .25s; }
+#authView .auth-feature-item:hover { transform: translateX(4px); background: rgba(255,255,255,.18); }
+#authView .auth-feature-dot { width: 36px; height: 36px; border-radius: 11px; font-size: 1rem; }
+
+#authView .auth-panel { padding: 2.8rem 2.6rem; }
+#authView .auth-panel-header { margin-bottom: 1.5rem; }
+#authView .auth-mobile-logo { display: none; }
+#authView .auth-tabs { position: relative; border-radius: 14px; padding: 4px; gap: 0; background: var(--bg-body); }
+#authView .auth-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: var(--bg-surface); box-shadow: 0 2px 8px rgba(0,0,0,.12); border: 1px solid var(--border-light); transition: transform .3s cubic-bezier(.3,.8,.3,1); }
+#authView .auth-tabs:has(#tabRegister.active)::before { transform: translateX(100%); }
+#authView .auth-tab { position: relative; z-index: 1; border-radius: 11px; padding: .7rem 1rem; }
+#authView .auth-tab.active { background: transparent; border: 0; box-shadow: none; color: var(--primary); }
+/* Bila browser tidak mendukung :has(), pil geser disembunyikan dan penanda aktif lama dipakai lagi. */
+@supports not selector(:has(*)) { #authView .auth-tabs::before { display: none; } #authView .auth-tab.active { background: var(--bg-surface); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); } }
+
+#authView .auth-input-group { margin-bottom: 1rem; }
+#authView .auth-input-group input { border-radius: 14px; border: 1.5px solid var(--border-light); background: var(--bg-body); transition: border-color .2s, box-shadow .2s, background .2s; }
+#authView .auth-input-group input:focus { outline: none; border-color: var(--primary); background: var(--bg-surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent); }
+#authView .auth-input-icon { left: 1rem; }
+#authView .auth-input-group:focus-within .auth-input-icon { transform: translateY(-50%) scale(1.15); }
+#authView .btn-block.btn-primary { border-radius: 14px; font-weight: 800; letter-spacing: .01em; position: relative; overflow: hidden; box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--primary) 70%, transparent); transition: transform .15s, box-shadow .2s; }
+#authView .btn-block.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -8px color-mix(in srgb, var(--primary) 75%, transparent); }
+#authView .btn-block.btn-primary:active { transform: scale(.985); }
+#authView .btn-block.btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s; }
+#authView .btn-block.btn-primary:hover::after { transform: translateX(120%); }
+#authView .auth-footer-note { padding-top: 1.2rem; }
+
+@media (max-width: 680px) {
+  #authView .auth-wrapper { margin: .75rem; border-radius: 24px; }
+  #authView .auth-hero { display: none; } /* aturan lama di auth.css kalah urutan sehingga hero tak pernah tersembunyi di HP */
+  #authView .auth-panel { padding: 1.8rem 1.3rem 1.5rem; }
+  #authView .auth-panel-header { text-align: center; }
+  #authView .auth-mobile-logo { display: block; width: 64px; height: 64px; margin: 0 auto .9rem; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 26px -6px rgba(0,0,0,.3); animation: authFloat 5s ease-in-out infinite; }
+  #authView .auth-mobile-logo svg { width: 100%; height: 100%; display: block; }
+  #authView .auth-panel-header .bg-wordmark .bg-wm { display: block; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) { #authView .auth-wrapper, #authView .auth-hero-icon, #authView .auth-hero::after, #authView .auth-mobile-logo { animation: none; } }
