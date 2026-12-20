@@ -234,3 +234,10 @@ svg.ni { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stro
 :root[data-theme-preset="senja"] .sn-rail, :root[data-theme-preset="senja"] .sn-panel { background: #120b19; }
 :root[data-theme-preset="senja"] .sub-tab.active, :root[data-theme-preset="senja"] .sub-tab-strip .active { background: var(--primary-gradient); color: #1a0f1c; border-color: transparent; }
 @media (max-width: 1023px) { :root[data-theme-preset="senja"] .bn-item.on { background: var(--primary-gradient); color: #1a0f1c; } :root[data-theme-preset="senja"] .bn-item.on .bn-lbl { opacity: 1; } }
+
+/* ---------- Logo per tema (gambar dari js/modules/brand.js) ----------
+   Bila gambar tema terpasang, glyph/latar garis lama disembunyikan; keduanya tetap ada sebagai cadangan. */
+.bg-logo.bg-logo-has-img .bg-logo-bg, .bg-logo.bg-logo-has-img .bg-logo-glyph { display: none; }
+.bg-logo .bg-logo-img { pointer-events: none; }
+.preset-preview { position: relative; }
+.preset-preview .preset-logo { position: absolute; right: 6px; top: 50%; width: 28px; height: 28px; transform: translateY(-50%); border-radius: 7px; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }

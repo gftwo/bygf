@@ -1,7 +1,7 @@
 /* BYgf — Service worker: membuat aplikasi bisa dibuka offline (hanya cache aset; TANPA notifikasi push).
    Strategi: file aplikasi = jaringan dulu (selalu dapat versi terbaru saat online), cache sebagai cadangan offline.
    Data pengguna tidak disimpan di sini — tetap di localStorage + Firebase. Naikkan VERSION saat merilis agar cache lama dibersihkan. */
-const VERSION = 'bygf-v13.0.0';
+const VERSION = 'bygf-v13.1.0';
 const PRECACHE = [
  "./",
  "css/auth.css",
@@ -17,6 +17,16 @@ const PRECACHE = [
  "css/reminder.css",
  "css/themes.css",
  "css/variables.css",
+ "img/logos/editorial.webp",
+ "img/logos/neon.webp",
+ "img/logos/minimal.webp",
+ "img/logos/playful.webp",
+ "img/logos/laut.webp",
+ "img/logos/senja.webp",
+ "img/logos/bybi.webp",
+ "img/logos/malam.webp",
+ "img/logos/sakura.webp",
+ "img/logos/kopi.webp",
  "img/cards/gopay.webp",
  "img/cards/dana.webp",
  "img/cards/seabank.webp",

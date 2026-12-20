@@ -134,6 +134,13 @@ const verNum = v => String(v || '').replace(/^[^\d]*/, '').split('.').map(n => p
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 App.Updater = {
     current() { return (App.Config && App.Config.Changelog && App.Config.Changelog[0] && App.Config.Changelog[0].version) || ''; },
+    // Versi pembungkus APK (versionName Android) sebenarnya, bukan hanya isi web di dalamnya. Dipakai agar APK yang "ketinggalan" (mis. 1.0) ketahuan.
+    async nativeInfo() {
+        if (this._ni !== undefined) return this._ni; const A = P('App');
+        try { const i = A && A.getInfo ? await A.getInfo() : null; this._ni = i && i.version ? { version: 'v' + String(i.version).replace(/^v/i, ''), build: i.build || '' } : null; } catch (e) { this._ni = null; }
+        return this._ni;
+    },
+    async installed() { const n = await this.nativeInfo(); return n ? n.version : this.current(); },
     async check(manual) {
         const last = read(UP.key, {});
         if (!manual && last.at && Date.now() - last.at < 21600000) return last.result || null;   // otomatis: maksimal 6 jam sekali
@@ -142,7 +149,7 @@ App.Updater = {
             const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
             if (r.status === 404) { write(UP.key, { at: Date.now(), result: null }); if (manual) App.UI.showToast('Belum ada rilis APK di GitHub', 'info'); return null; }
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            const j = await r.json(), tag = j.tag_name || j.name || '', asset = (j.assets || []).find(a => /\.apk$/i.test(a.name || '')), cur = this.current();
+            const j = await r.json(), tag = j.tag_name || j.name || '', asset = (j.assets || []).find(a => /\.apk$/i.test(a.name || '')), cur = await this.installed();
             const res = { tag, url: asset ? asset.browser_download_url : (j.html_url || ''), page: j.html_url || '', notes: String(j.body || '').slice(0, 400), has: !!tag && newer(tag, cur) };
             write(UP.key, { at: Date.now(), result: res });
             if (manual) App.UI.showToast(res.has ? 'Versi baru tersedia: ' + tag : 'Kamu sudah di versi terbaru (' + (cur || '-') + ')', res.has ? 'success' : 'info');
@@ -151,9 +158,10 @@ App.Updater = {
     },
     async renderCard(manual) {
         const el = document.getElementById('updateCard'); if (!el) return; if (!isNative()) { el.innerHTML = ''; return; }
-        const r = manual ? await this.check(true) : read(UP.key, {}).result, cur = this.current();
+        const r = manual ? await this.check(true) : read(UP.key, {}).result, cur = await this.installed(), ni = await this.nativeInfo(), web = this.current(), stale = !!(ni && web && newer(web, ni.version));
         const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        el.innerHTML = `<h4 class="st-sub">⬆️ Pembaruan aplikasi</h4><p class="text-xs text-muted" style="margin-bottom:.6rem;">Versi terpasang: <b>${esc(cur || '-')}</b>${r && r.has ? ` · tersedia: <b>${esc(r.tag)}</b>` : ''}</p>
+        el.innerHTML = `<h4 class="st-sub">⬆️ Pembaruan aplikasi</h4><p class="text-xs text-muted" style="margin-bottom:.6rem;">Versi APK terpasang: <b>${esc(cur || '-')}</b>${ni && ni.build ? ` (build ${esc(ni.build)})` : ''}${r && r.has ? ` · tersedia: <b>${esc(r.tag)}</b>` : ''}${web && ni && !stale ? ` · isi aplikasi: <b>${esc(web)}</b>` : ''}</p>
+        ${stale ? `<p class="text-xs" style="margin-bottom:.6rem;color:var(--danger);font-weight:700;">⚠️ Nomor versi APK (${esc(ni.version)}) lebih lama dari isi aplikasinya (${esc(web)}). Unduh APK terbaru atau jalankan "Build APK Android" lagi di GitHub Actions.</p>` : ''}
         ${r && r.has && /^https:\/\/github\.com\//.test(r.url) ? `<a class="btn btn-primary" href="${esc(r.url)}" target="_blank" rel="noopener" style="display:block; text-align:center; margin-bottom:.5rem;">⬇️ Unduh ${esc(r.tag)}</a>` : ''}
         <button type="button" class="btn btn-outline" id="upChk">🔄 Cek pembaruan</button>`;
         el.querySelector('#upChk').onclick = () => this.renderCard(true);

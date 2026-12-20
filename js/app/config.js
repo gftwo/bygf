@@ -24,6 +24,14 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.1.0', date: 'Desember 2026', items: [
+            'Tabungan dirombak: tiap tujuan punya foto sendiri (dari galeri, dikompres seperti Lemari), target nominal, batas tanggal, dan bisa digeser seperti carousel. Data tabungan lama tetap aman.',
+            'Setoran harian, mingguan, atau bulanan: tiap periode yang sudah penuh dicoret di kalender setoran. Ada grafik dibanding rencana, rangkaian (streak), dan cincin progres yang bisa diketuk.',
+            'Setor sekarang benar-benar mengurangi saldo asli (Cash atau dompet) dan ditolak bila saldo tidak cukup. Menarik mengembalikan uang ke akun yang dipilih.',
+            'Pengingat setoran seperti paylater: notifikasi menjelang akhir periode, hilang otomatis begitu periode penuh. Bisa diatur di Pengaturan > Notifikasi.',
+            'Tiap tema punya logo sendiri (10 tema): tampil di header, ikon tab, kartu pilihan tema, dan gambar Wrapped.',
+            'APK: halaman Pembaruan kini menampilkan versi APK terpasang dan memberi peringatan jika lebih lama dari isi aplikasi. Build otomatis memeriksa semua nomor versi seragam.'
+        ] },
         { version: 'v13.0.0', date: 'Januari 2027', items: [
             'Kuliah: minggu ke-8 ditandai UTS dan minggu ke-16 ditandai UAS (atur awal semester sekali), plus jadwal ujian per matkul dengan tanggal, jam, dan ruang.',
             'Kuliah: jadwal bisa dipindah ke tanggal lain (tombol 🔀). Jadwal rutin tetap ada, jadi minggu itu matkulnya muncul dua kali. Bisa dibatalkan kapan saja (↩️).',

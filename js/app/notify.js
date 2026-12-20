@@ -18,6 +18,7 @@ const DUE_WINDOW_MS = 7 * 86400000;                  // notifikasi yang sudah le
 const DEFAULTS = {
     finance: { mode: 'normal', time: '20:00' },
     bills: { mode: 'normal', time: '09:00' },       // H-3, H-1, hari-H
+    savings: { mode: 'normal', time: '09:00' },     // setoran tabungan: harian hari-H, mingguan H-1 & hari-H, bulanan H-3, H-1, hari-H
     recurring: { mode: 'normal', time: '08:00' },   // H-1 (19:00) & hari-H
     weekly: { mode: 'normal', day: 0, time: '19:00' },
     tugas: { mode: 'normal' },                      // tugas harian
@@ -57,7 +58,7 @@ function mergePrefs(raw) {
     return p;
 }
 
-/* data = { paylaters, recurring, transactions, tasks, kuliahTasks, classes, prayer, wardrobe }; now = Date.
+/* data = { paylaters, recurring, transactions, tasks, kuliahTasks, classes, prayer, wardrobe, savings }; now = Date.
    build() → { plan: [{id,key,grp,stay,tc,title,body,at,route,ent}] terurut (yang akan datang), keep: Set id notifikasi yang sudah lewat tapi urusannya BELUM selesai }.
    Satu "urusan" (ent) hanya menyimpan notifikasi terbarunya (mis. tugas: "Besok" diganti "1 jam lagi" lalu "Sekarang"). */
 function build(data, prefsIn, now) {
@@ -87,6 +88,17 @@ function build(data, prefsIn, now) {
                     push('bills', `bill:${p.id}:${due0}:${b}`, b === 0 ? '⚠️ Tagihan jatuh tempo hari ini' : `📅 Tagihan jatuh tempo ${lbl === 'H-3' ? '3 hari lagi' : 'besok'}`, `${p.name} · sisa ${rp(p.amount)}`, at(addDays(due0, -b), P.bills.time), { g: 'keuangan', sub: 'input' }, `bill:${p.id}:${due0}`);
                 });
             }
+        });
+    }
+
+    // 2b) Setoran tabungan: tiap periode (hari/minggu/bulan) yang BELUM penuh → H-3/H-1/hari-H sebelum periode berakhir. Hilang saat periode penuh.
+    if (on('savings') && data.savings && data.savings.items) {
+        arr(data.savings.items(todayISO)).forEach(it => {
+            if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(it.end || '') || !(it.need > 0)) return;
+            (it.freq === 'daily' ? [0] : it.freq === 'weekly' ? [1, 0] : [3, 1, 0]).forEach(b => {
+                push('savings', `sv:${it.id}:${it.end}:${b}`, b === 0 ? '⚠️ Setoran tabungan jatuh tempo hari ini' : b === 1 ? '📅 Setoran tabungan jatuh tempo besok' : '📅 Setoran tabungan jatuh tempo 3 hari lagi',
+                    `${it.name} · setor ${rp(it.need)}`, at(addDays(it.end, -b), P.savings.time), { g: 'keuangan', sub: 'tb-tabungan' }, `sv:${it.id}:${it.end}`);
+            });
         });
     }
 
@@ -207,13 +219,14 @@ App.Notify = {
     popupOn(key) { return this.prefs()[key].mode !== 'off'; },   // popup di dalam aplikasi: 'popupTugas' | 'popupBackup'
     collect() {
         const st = App.State, mod = k => (window.AppModules && AppModules.has(k)) ? AppModules.get(k) : null, d = mod('daily');
-        const apiOf = k => (window.AppModules && AppModules.has(k) && AppModules.api) ? AppModules.api(k) : null, evA = apiOf('events'), pkA = apiOf('packing');
+        const apiOf = k => (window.AppModules && AppModules.has(k) && AppModules.api) ? AppModules.api(k) : null, evA = apiOf('events'), pkA = apiOf('packing'), svA = apiOf('savings');
         const pr = mod('prayer'), wd = (window.AppModules && AppModules.api) ? AppModules.api('wardrobe') : null, ws = wd && wd.summary ? wd.summary() : null;
         return {
             wardrobe: ws ? { count: ws.count || 0, todayN: (ws.today || []).length, planFor: d => (wd.planFor ? wd.planFor(d) : []) } : null,
             prayer: pr ? { loc: pr.loc, days: pr.days } : null,
             events: evA && evA.upcoming ? { upcoming: (t, n) => evA.upcoming(t, n) } : null,
             packing: pkA && pkA.pending ? { pending: (t, n) => pkA.pending(t, n) } : null,
+            savings: svA && svA.remindables ? { items: t => svA.remindables(t) } : null,
             paylaters: st.paylaters, recurring: st.recurring, transactions: st.transactions, tasks: (d && d.tasks) || [],
             kuliahTasks: (window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : [],
             classes: (window.KuliahPro && KuliahPro.upcomingClasses) ? KuliahPro.upcomingClasses(HORIZON_DAYS) : []
@@ -285,6 +298,7 @@ App.Notify = {
         ${sec('💰', 'Keuangan',
             row('finance', '💸', 'Catat keuangan harian', 'Hilang saat ada transaksi hari ini', tm('finance', 'time')) +
             row('bills', '📅', 'Tagihan &amp; cicilan', 'H-3, H-1, hari-H · hilang saat lunas', tm('bills', 'time')) +
+            row('savings', '🐷', 'Setoran tabungan', 'Menurut jadwal tiap tabungan · hilang saat periode penuh', tm('savings', 'time')) +
             row('recurring', '🔁', 'Transaksi otomatis', 'H-1 dan hari-H · hilang saat dijalankan', tm('recurring', 'time')) +
             row('weekly', '📊', 'Laporan mingguan', 'Hilang saat diketuk', `<label class="ns-f">Hari <select class="ns-in" data-nt="weekly.day"${dis('weekly')} aria-label="Hari laporan">${days.map((n, i) => `<option value="${i}" ${P.weekly.day === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${tm('weekly', 'time')}`))}
         ${sec('🎓', 'Tugas &amp; Kuliah',
