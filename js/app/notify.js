@@ -18,6 +18,7 @@ const DUE_WINDOW_MS = 7 * 86400000;                  // notifikasi yang sudah le
 const DEFAULTS = {
     finance: { mode: 'normal', time: '20:00' },
     bills: { mode: 'normal', time: '09:00' },       // H-3, H-1, hari-H
+    routine: { mode: 'normal', time: '08:00' },     // tagihan rutin (listrik, PDAM, WiFi…): H-3, H-1, hari-H sebelum jatuh tempo, hilang saat dibayar
     savings: { mode: 'normal', time: '09:00' },     // setoran tabungan: harian hari-H, mingguan H-1 & hari-H, bulanan H-3, H-1, hari-H
     recurring: { mode: 'normal', time: '08:00' },   // H-1 (19:00) & hari-H
     weekly: { mode: 'normal', day: 0, time: '19:00' },
@@ -91,6 +92,16 @@ function build(data, prefsIn, now) {
         });
     }
 
+    // 2a) Tagihan rutin (modul bills): belum lunas → H-3/H-1/hari-H sebelum jatuh tempo; hilang begitu dicatat lunas.
+    if (on('routine') && data.routine && data.routine.items) {
+        arr(data.routine.items(todayISO)).forEach(it => {
+            if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(it.end || '')) return;
+            [3, 1, 0].forEach(b => {
+                push('routine', `rt:${it.id}:${it.end}:${b}`, b === 0 ? '⚠️ Tagihan rutin jatuh tempo hari ini' : b === 1 ? '📅 Tagihan rutin jatuh tempo besok' : '📅 Tagihan rutin jatuh tempo 3 hari lagi',
+                    `${it.icon || '🧾'} ${it.name}${it.avg > 0 ? ` · biasanya ±${rp(it.avg)}` : ''}`, at(addDays(it.end, -b), P.routine.time), { g: 'keuangan', sub: 'input' }, `rt:${it.id}:${it.end}`);
+            });
+        });
+    }
     // 2b) Setoran tabungan: tiap periode (hari/minggu/bulan) yang BELUM penuh → H-3/H-1/hari-H sebelum periode berakhir. Hilang saat periode penuh.
     if (on('savings') && data.savings && data.savings.items) {
         arr(data.savings.items(todayISO)).forEach(it => {
@@ -219,13 +230,14 @@ App.Notify = {
     popupOn(key) { return this.prefs()[key].mode !== 'off'; },   // popup di dalam aplikasi: 'popupTugas' | 'popupBackup'
     collect() {
         const st = App.State, mod = k => (window.AppModules && AppModules.has(k)) ? AppModules.get(k) : null, d = mod('daily');
-        const apiOf = k => (window.AppModules && AppModules.has(k) && AppModules.api) ? AppModules.api(k) : null, evA = apiOf('events'), pkA = apiOf('packing'), svA = apiOf('savings');
+        const apiOf = k => (window.AppModules && AppModules.has(k) && AppModules.api) ? AppModules.api(k) : null, evA = apiOf('events'), pkA = apiOf('packing'), svA = apiOf('savings'), rtA = apiOf('bills');
         const pr = mod('prayer'), wd = (window.AppModules && AppModules.api) ? AppModules.api('wardrobe') : null, ws = wd && wd.summary ? wd.summary() : null;
         return {
             wardrobe: ws ? { count: ws.count || 0, todayN: (ws.today || []).length, planFor: d => (wd.planFor ? wd.planFor(d) : []) } : null,
             prayer: pr ? { loc: pr.loc, days: pr.days } : null,
             events: evA && evA.upcoming ? { upcoming: (t, n) => evA.upcoming(t, n) } : null,
             packing: pkA && pkA.pending ? { pending: (t, n) => pkA.pending(t, n) } : null,
+            routine: rtA && rtA.remindables ? { items: t => rtA.remindables(t) } : null,
             savings: svA && svA.remindables ? { items: t => svA.remindables(t) } : null,
             paylaters: st.paylaters, recurring: st.recurring, transactions: st.transactions, tasks: (d && d.tasks) || [],
             kuliahTasks: (window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : [],
@@ -292,6 +304,10 @@ App.Notify = {
         const svApi = window.AppModules && AppModules.has('savings') && AppModules.api ? AppModules.api('savings') : null;
         const svList = svApi && svApi.reminders ? svApi.reminders() : [];
         const svPots = svList.length ? `<div class="ns-pots" role="group" aria-label="Tabungan yang diingatkan">${svList.map(q => `<button type="button" class="ns-pot${q.remind ? ' on' : ''}" data-nt-sv="${String(q.id).replace(/[^\w-]/g, '')}" aria-pressed="${q.remind}"${P.savings.mode === 'off' ? ' disabled' : ''}>${q.remind ? '🔔' : '🔕'} ${String(q.icon || '🐷').replace(/[<>&"]/g, '')} ${String(q.name || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))}</button>`).join('')}</div>` : '';
+        const rtApi = window.AppModules && AppModules.has('bills') && AppModules.api ? AppModules.api('bills') : null;
+        const rtList = rtApi && rtApi.reminders ? rtApi.reminders() : [];
+        const escH = t => String(t ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+        const rtPots = rtList.length ? `<div class="ns-pots" role="group" aria-label="Tagihan rutin yang diingatkan">${rtList.map(q => `<button type="button" class="ns-pot${q.remind ? ' on' : ''}" data-nt-rt="${String(q.id).replace(/[^\w-]/g, '')}" aria-pressed="${q.remind}"${P.routine.mode === 'off' ? ' disabled' : ''}>${q.remind ? '🔔' : '🔕'} ${escH(q.icon || '🧾')} ${escH(q.name)}</button>`).join('')}</div>` : '';
         const sec = (icon, title, rows) => `<section class="ns-sec"><h4>${icon} ${title}</h4>${rows}</section>`;
         const wasOpen = el.querySelector('details.ns-fold') ? el.querySelector('details.ns-fold').open : false;   // ingat buka/tutup saat render ulang
         const stateChip = native ? `<small class="ns-chip ${perm === 'granted' ? 'on' : 'off'}">${perm === 'granted' ? 'Aktif' : 'Belum aktif'}</small>` : '<small class="ns-chip off">Jadwal HP saja</small>';
@@ -301,6 +317,7 @@ App.Notify = {
         ${sec('💰', 'Keuangan',
             row('finance', '💸', 'Catat keuangan harian', 'Hilang saat ada transaksi hari ini', tm('finance', 'time')) +
             row('bills', '📅', 'Tagihan &amp; cicilan', 'H-3, H-1, hari-H · hilang saat lunas', tm('bills', 'time')) +
+            row('routine', '🧾', 'Tagihan rutin (listrik, PDAM, WiFi…)', 'H-3, H-1, hari-H · hilang saat dicatat lunas', tm('routine', 'time') + rtPots) +
             row('savings', '🐷', 'Setoran tabungan', 'Harian: hari-H · Mingguan: H-1 &amp; hari-H · Bulanan: H-3, H-1 &amp; hari-H · hilang saat periode penuh', tm('savings', 'time') + svPots) +
             row('recurring', '🔁', 'Transaksi otomatis', 'H-1 dan hari-H · hilang saat dijalankan', tm('recurring', 'time')) +
             row('weekly', '📊', 'Laporan mingguan', 'Hilang saat diketuk', `<label class="ns-f">Hari <select class="ns-in" data-nt="weekly.day"${dis('weekly')} aria-label="Hari laporan">${days.map((n, i) => `<option value="${i}" ${P.weekly.day === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${tm('weekly', 'time')}`))}
@@ -324,6 +341,7 @@ App.Notify = {
         const el = document.getElementById('notifyCard'); if (!el || el._bound) return; el._bound = true;
         el.addEventListener('click', e => { const b = e.target.closest('[data-ns]'); if (!b) return; const [g, m] = b.dataset.ns.split('|'); this.setPref(g, 'mode', m); });
         el.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.nt; if (!k) return; const [g, f] = k.split('.'); let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' || e.target.tagName === 'SELECT' ? parseInt(e.target.value) : e.target.value; if (e.target.type === 'time' && !hhmm(v)) return; this.setPref(g, f, v); });
+        el.addEventListener('click', e => { const b = e.target.closest('[data-nt-rt]'); if (!b) return; const api = window.AppModules && AppModules.has('bills') ? AppModules.api('bills') : null; if (api && api.setRemind) { api.setRemind(b.dataset.ntRt, b.getAttribute('aria-pressed') !== 'true'); this.renderCard(); } });
         el.addEventListener('click', e => { const b = e.target.closest('[data-nt-sv]'); if (!b) return; const api = window.AppModules && AppModules.has('savings') ? AppModules.api('savings') : null; if (api && api.setRemind) { api.setRemind(b.dataset.ntSv, b.getAttribute('aria-pressed') !== 'true'); this.renderCard(); } });
         el.addEventListener('click', e => { const b = e.target.closest('[data-nt-act]'); if (!b) return; const a = b.dataset.ntAct; if (a === 'enable') this.enable(); else if (a === 'test') this.test(); else if (a === 'battery') this.openBattery(); else if (a === 'exact') this.openExactSettings(); });
     },

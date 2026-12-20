@@ -873,3 +873,31 @@ button:disabled, [aria-disabled="true"], select:disabled, input:disabled { curso
 .ns-pot { border: 1px solid var(--border-medium); background: var(--bg-body); color: var(--text-muted); border-radius: 999px; padding: .28rem .7rem; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; transition: all .15s; }
 .ns-pot.on { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
 .ns-pot:disabled { opacity: .5; cursor: default; }
+
+/* ==========================================================================
+   TAGIHAN RUTIN (Kelola › 🧾 Tagihan Rutin) — v13.3.0
+   ========================================================================== */
+.br-wrap .br-sum { background: var(--bg-body); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: .9rem; margin-bottom: .8rem; }
+.br-sumtop { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.br-bar { height: 8px; background: var(--border-light); border-radius: 9px; overflow: hidden; margin: .6rem 0 .7rem; } .br-bar i { display: block; height: 100%; background: var(--success); border-radius: 9px; transition: width .5s ease; }
+.br-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .br-tile { background: var(--bg-surface); border-radius: var(--radius-sm); padding: .6rem .7rem; min-width: 0; }
+.br-tile small { display: block; color: var(--text-muted); font-size: .7rem; } .br-tile b { display: block; font-size: 1.02rem; overflow-wrap: anywhere; }
+.br-chip { display: inline-block; border-radius: 99px; padding: .08rem .55rem; font-size: .68rem; font-weight: 800; background: var(--bg-body); color: var(--text-muted); white-space: nowrap; }
+.br-chip.ok { background: var(--success-light); color: var(--success-dark); } .br-chip.bad { background: var(--danger-light); color: var(--danger-dark); } .br-chip.warn { background: var(--warning-light); color: var(--warning-dark); }
+.br-delta.up { color: var(--danger); font-weight: 800; } .br-delta.dn { color: var(--success); font-weight: 800; }
+.br-tabs { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: .4rem; padding-bottom: 2px; }
+.br-tabs button { border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-muted); border-radius: 99px; padding: .3rem .8rem; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.br-tabs button.on { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+.br-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .7rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--border-light); } .br-list .br-row:first-child { border-top: 0; }
+.br-ic { width: 44px; height: 44px; border-radius: 13px; background: var(--primary-light); display: grid; place-items: center; font-size: 1.4rem; }
+.br-mid { min-width: 0; } .br-sub { color: var(--text-muted); font-size: .78rem; margin-top: .1rem; } .br-spark { display: block; margin-top: .25rem; }
+.br-side { display: grid; gap: .35rem; justify-items: stretch; } .br-none { text-align: center; color: var(--text-muted); padding: 1rem 0; margin: 0; }
+.br-icons { display: flex; gap: .35rem; flex-wrap: wrap; } .br-icons button { width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid var(--border-medium); background: var(--bg-body); font-size: 1.2rem; cursor: pointer; } .br-icons button.on { border-color: var(--primary); background: var(--primary-light); }
+.br-paper { position: relative; background: var(--bg-body); border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 1rem; margin-bottom: .8rem; }
+.br-stamp { position: absolute; right: 10px; top: 10px; border: 2px solid var(--success); color: var(--success); border-radius: 8px; padding: 0 .5rem; font-weight: 900; font-size: .75rem; transform: rotate(8deg); }
+.br-amt { font-size: 1.7rem; font-weight: 800; color: var(--primary); margin: .2rem 0 .6rem; }
+.br-paper dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .8rem; margin: 0; font-size: .85rem; } .br-paper dt { color: var(--text-muted); } .br-paper dd { margin: 0; text-align: right; font-weight: 700; }
+.br-proof { width: 100%; max-height: 300px; object-fit: contain; border-radius: var(--radius-md); background: var(--bg-body); border: 1px solid var(--border-light); }
+.br-chart { width: 100%; height: 150px; } .br-hrow { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--border-light); }
+@media (max-width: 380px) { .br-row { grid-template-columns: 40px minmax(0, 1fr); } .br-side { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
+.br-wrap [hidden], .mx-modal .mx-field[hidden] { display: none !important; }

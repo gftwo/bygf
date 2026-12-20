@@ -24,6 +24,12 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.3.0', date: 'Desember 2026', items: [
+            'Tagihan Rutin baru di Kelola: listrik, PDAM, WiFi, gas, dan lainnya dengan nominal yang berbeda tiap bulan. Isi nominal asli saat membayar, dibandingkan dengan bulan lalu dan rata-rata 3 bulan, lengkap dengan grafik.',
+            'Bayar tagihan tercatat sebagai Pengeluaran (badge 🧾 Tagihan Rutin) dan benar-benar mengurangi saldo akun yang dipilih. Ditolak bila saldo kurang. Hapus transaksinya, tagihan kembali belum dibayar.',
+            'Bukti pembayaran: lampirkan screenshot dari galeri, bisa ditambah atau diganti belakangan.',
+            'Pengingat jatuh tempo H-3, H-1, dan hari-H; jam, mode, dan pilihan per tagihan diatur di Setelan > Notifikasi.'
+        ] },
         { version: 'v13.2.1', date: 'Desember 2026', items: [
             'Pengingat setoran dipindah dari kartu Tabungan ke Setelan > Notifikasi: pilih tabungan mana yang diingatkan, di samping jam dan mode.'
         ] },

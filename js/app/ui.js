@@ -66,7 +66,7 @@ App.UI = {
         else if (status === 'error') { dot.classList.add('error'); txt.textContent = 'Offline'; } 
         else { txt.textContent = 'Menyinkronkan...'; }
     },
-    renderAll() { this.renderBalances(); this.renderPaylaters(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } if(document.getElementById('view-alokasi').classList.contains('active')) this.renderAllocation(); },
+    renderAll() { this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } if(document.getElementById('view-alokasi').classList.contains('active')) this.renderAllocation(); },
     renderCategoriesSelect() {
         const all = [...App.Config.DefaultCategories, ...App.State.customCategories];
         const options = all.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
@@ -339,9 +339,11 @@ App.UI = {
                 // Badge sumber khusus
                 let sourceBadge = '';
                 if(t._source === 'paylater')       sourceBadge = `<span class="tx-source-badge tx-source-paylater">💳 Pelunasan Tagihan</span>`;
+                else if(t._source === 'bill')      sourceBadge = `<span class="tx-source-badge tx-source-bill">🧾 Tagihan Rutin</span>`;
                 else if(t._source === 'debt-utang')   sourceBadge = `<span class="tx-source-badge tx-source-debt-utang">🔴 Bayar Hutang</span>`;
                 else if(t._source === 'debt-piutang') sourceBadge = `<span class="tx-source-badge tx-source-debt-piutang">🟢 Terima Piutang</span>`;
                 const iconStyle = t._source === 'paylater' ? 'background:#ede9fe;color:#7c3aed;'
+                    : t._source === 'bill'         ? 'background:#ffedd5;color:#c2410c;'
                     : t._source === 'debt-utang'   ? 'background:#fee2e2;color:#b91c1c;'
                     : t._source === 'debt-piutang' ? 'background:#d1fae5;color:#065f46;'
                     : isInc ? 'background:var(--success-light);color:var(--success-dark);' : 'background:var(--danger-light);color:var(--danger-dark);';

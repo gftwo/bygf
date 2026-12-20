@@ -274,6 +274,7 @@ input[type="checkbox"]:checked + .switch::after { transform: translateX(22px); }
 .debt-item.piutang .debt-progress-fill { background: linear-gradient(90deg, var(--success), var(--success-dark)); }
 .tx-source-badge { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.6rem; font-weight: 800; padding: 0.12rem 0.45rem; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.05em; }
 .tx-source-paylater { background: rgba(139,92,246,0.15); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.3); }
+.tx-source-bill { background: rgba(249,115,22,0.14); color: #fdba74; border: 1px solid rgba(249,115,22,0.32); }
 .tx-source-debt-utang    { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
 .tx-source-debt-piutang  { background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.25); }
 /* Theme Swatch */
