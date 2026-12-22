@@ -163,6 +163,12 @@ function build(data, prefsIn, now) {
         if (hhmm(c.jamSelesai) && !c.recorded) push('absen', `cls:${c.courseId}:${c.dateISO}:abs`, `✍️ Catat absen: ${c.nama}`, 'Kuliah sudah selesai — tandai hadir / tidak hadir', at(c.dateISO, c.jamSelesai), { g: 'kuliah', sub: 'ck-catat' }, ent + ':abs');
     });
 
+    // 6b) Semester baru: matkul belum punya hari & jam → "Isi jadwal Semester N" di H-7, H-5, H-3, H-1 (hilang begitu semua terjadwal)
+    if (on('kuliah')) arr(data.semPrompts).forEach(sp => {
+        if (!sp || !/^\d{4}-\d{2}-\d{2}$/.test(sp.start || '') || !(sp.missing > 0)) return;
+        [7, 5, 3, 1].forEach(b => push('kuliah', `semfill:${sp.n}:${sp.start}:${b}`, `✍️ Isi jadwal Semester ${sp.n}`, `${sp.missing} matkul belum punya hari & jam · kuliah mulai ${b === 1 ? 'besok' : b + ' hari lagi'}`, at(addDays(sp.start, -b), '09:00'), { g: 'kuliah', sub: 'kuliah' }, `semfill:${sp.n}:${sp.start}`));
+    });
+
     // 7b) Sholat: 30 menit setelah waktu masuk (3 hari ke depan, hari ini dari awal). Selesai saat dicentang.
     if (on('sholat') && data.prayer && data.prayer.loc && window.PrayCalc) {
         const L = data.prayer.loc, names = { subuh: 'Subuh', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
@@ -241,7 +247,8 @@ App.Notify = {
             savings: svA && svA.remindables ? { items: t => svA.remindables(t) } : null,
             paylaters: st.paylaters, recurring: st.recurring, transactions: st.transactions, tasks: (d && d.tasks) || [],
             kuliahTasks: (window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : [],
-            classes: (window.KuliahPro && KuliahPro.upcomingClasses) ? KuliahPro.upcomingClasses(HORIZON_DAYS) : []
+            classes: (window.KuliahPro && KuliahPro.upcomingClasses) ? KuliahPro.upcomingClasses(HORIZON_DAYS) : [],
+            semPrompts: (window.KuliahPro && KuliahPro.semesterPrompts) ? KuliahPro.semesterPrompts() : []
         };
     },
     state() { return App.State.isAdmin ? { plan: [], keep: new Set() } : build(this.collect(), this.prefs(), new Date()); }, // akun admin: tanpa pengingat

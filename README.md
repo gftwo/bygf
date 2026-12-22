@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v13.3.0**
+**Versi saat ini: v13.4.0**
 
 ---
 
@@ -12,9 +12,9 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Ringkasan Fitur](#ringkasan-fitur)
 - [Struktur Proyek](#struktur-proyek)
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
-- [Roadmap 5 Bulan ke Depan](#roadmap-5-bulan-ke-depan-desember-2026--april-2027)
+- [Roadmap v14–v16](#roadmap-v14v16)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -64,27 +64,33 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 
 ## Riwayat Perubahan
 
+### v13.4.0
+
+*Januari 2027*
+
+Kuliah per semester (`js/kuliah-pro.js`). Data baru di `kuliahPro.v1`: `semesters` (8 entri `{n,start,end}`), `catalogV`, dan per matkul `sem`, `kode`, `catalog`. Matkul lama tanpa `sem` otomatis menjadi Semester 1; katalog Semester 1–5 disemai sekali dengan id tetap `cat-<kode>` (matkul lama bernama sama hanya diberi kode). Semester yang berlaku ditentukan dari tanggal: di luar rentang = libur, `getOccurrencesForDate()` kosong sehingga absen, pengingat kelas, Beranda, dan Lemari ikut berhenti. Selama tanggal semester belum diisi, perilaku lama dipertahankan (tanpa libur). Pengingat baru `semfill` (H-7/H-5/H-3/H-1, grup Kuliah) lewat `KuliahPro.semesterPrompts()`. UI: judul besar "SEMESTER N" + tombol gerigi ⚙️ (modal `kpSettingsModal`) menggantikan tautan "Atur awal semester". Label bulan v13.1.0–v13.3.0 dikoreksi menjadi Januari 2027.
+
 ### v13.3.0
 
-*Desember 2026*
+*Januari 2027*
 
 Modul baru `js/modules/bills.js` (Kelola › 🧾 Tagihan Rutin): tagihan bulanan bernominal berubah-ubah, pembayaran = transaksi pengeluaran (`_source: 'bill'`), bukti screenshot, perbandingan bulan lalu. Notifikasi grup `routine` di `js/app/notify.js`.
 
 ### v13.2.1
 
-*Desember 2026*
+*Januari 2027*
 
 Kotak centang pengingat setoran dipindah ke Setelan > Notifikasi (tombol per tabungan, `api('savings').reminders/setRemind`).
 
 ### v13.2.0
 
-*Desember 2026*
+*Januari 2027*
 
 Login/Daftar didesain ulang (blok `LOGIN / DAFTAR` di `css/modules.css`, markup di `index.html`). Teks bantu dihapus: subjudul login, keterangan pengingat setoran, label matkul Lemari.
 
 ### v13.1.0
 
-*Desember 2026*
+*Januari 2027*
 
 Tabungan dirombak total (`js/modules/savings.js`, blok `tbx-*` di `css/modules.css`): foto per tujuan, jadwal harian/mingguan/bulanan, kalender setoran dicoret saat periode penuh, grafik, carousel, dan setoran yang mengurangi saldo asli. Pengingat setoran di `js/app/notify.js`. Logo per tema di `img/logos/` (`js/modules/brand.js`). Updater APK menampilkan versionName terpasang; `scripts/check-version.js` dijalankan di CI.
 
@@ -350,11 +356,58 @@ Perbaikan UI bertahap (aksesibilitas), tanpa mengubah tata letak: kontras `--tex
 
 ---
 
-## Roadmap 5 Bulan ke Depan (Desember 2026 – April 2027)
+## Roadmap v14–v16
+
+Daftar ini disusun dari 27 ide pilihan pemilik (nomor `#` mengacu ke brainstorm 72 ide). Urutan prioritas proyek tetap **Stabilitas > Keamanan > Akurasi Data > Fungsionalitas > Performa > Tampilan**.
+Tiap rilis dikerjakan dengan alur yang sama: prototipe dulu (bila ada tampilan baru) → implementasi bertahap → uji → zip berisi file yang berubah saja. Angka depan menandai tahap besar dan **bulannya**: v13 = Januari, v14 = Februari, v15 = Maret, dst. Rilis diberi label bulan sesuai angka versinya, kapan pun dikerjakan. Rilis di dalamnya bernomor 14.1, 14.2, dan seterusnya.
+
+### 🚀 v14 — Februari 2027 · *Fondasi & Catat Cepat*
+**Tujuan:** membuat mencatat setiap hari semudah mungkin dan memastikan data aman tersimpan.
+Urutan kerja:
+1. **#65 Offline penuh + indikator sinkron + penyelamat data offline** — penanda "tersimpan di HP / menunggu sinkron / tersinkron"; antrean perubahan saat offline; bila ada data offline yang belum tersimpan lalu device lain login, data itu tidak boleh hilang (rincian menunggu keputusan). *Fondasi untuk semua yang lain.*
+2. **#22 Catat keuangan lewat teks bebas** — ketik "makan siang 18rb gopay", kolom terisi otomatis dan bisa dikoreksi sebelum disimpan.
+3. **#12 Tombol cepat melayang (FAB)** — jalan pintas yang bisa diatur (transaksi, tugas, catatan); bersama #22.
+4. **#26 Kategori kustom** — ikon dan warna sendiri (tanpa subkategori); data dan anggaran lama harus tetap kompatibel (dikerjakan hati-hati, dengan migrasi aman).
+5. **#20 Laporan bulanan otomatis** — satu halaman: kategori terboros, perbandingan bulan lalu, ringkasan; memakai kategori dari #26.
+6. **#55 Ringkasan pagi** — satu notifikasi berisi jadwal, tagihan, dan tugas hari ini.
+7. **#56 Ringkasan malam** — pengingat "belum mencatat pengeluaran hari ini" plus rekap singkat.
+8. **Penyegar visual ringan:** **#1** transisi antar tab, **#2** skeleton loading, **#8** animasi angka.
+
+### 🚀 v15 — Maret 2027 · *Tampilan Milikmu & Pelengkap Fitur*
+**Tujuan:** aplikasi terasa personal, ditambah fitur pelengkap yang berdiri sendiri.
+Urutan kerja:
+1. **#4 Beranda yang bisa disusun** — widget diseret, disembunyikan, dan diurutkan; pengaturan tersimpan per akun.
+2. **#6 Tema otomatis menurut jam** dan **#9 ikon PWA mengikuti tema** (ikon launcher APK tetap satu).
+3. **#13 Ilustrasi empty state** dan **#14 confetti di milestone**.
+4. **#45 Pencarian lebih pintar** — filter jenis dan tanggal; hanya membaca data.
+5. **#52 Wishlist** — foto dan harga, bisa dijadikan tujuan Tabungan.
+6. **#39 Tracker absensi kuliah** — sisa jatah bolos per mata kuliah.
+7. **#63 Wrapped bulanan** — memperluas Wrapped yang sudah ada.
+8. **#67 Ekspor Excel/PDF** — laporan keuangan, jurnal, dan catatan.
+9. **#72 Terjemahan English lengkap** — dikerjakan paling akhir agar teks dari rilis di atas ikut tercakup.
+
+### 🚀 v16 — April 2027 · *Lanjutan (besar atau berisiko)*
+**Tujuan:** fitur yang butuh perubahan besar, migrasi data, atau uji di perangkat sungguhan. Dikerjakan satu per satu, masing-masing dengan rencana pengamanan data lebih dulu.
+1. **#41 Editor catatan kaya** — heading, checklist, tabel, gambar; butuh migrasi format catatan lama.
+2. **#7 Pembuat tema sendiri** — pilih warna utama, token dan logo dibuat otomatis (termasuk mode gelap).
+3. **#15 Layout tablet/desktop** — sidebar kiri menggantikan bottom-nav di layar lebar.
+4. **#58 Widget Android** — butuh plugin native dan perubahan build APK; harus diuji di HP.
+5. **#61 Asisten bahasa alami** — butuh layanan AI di luar aplikasi (biaya dan penyimpanan kunci API perlu diputuskan dulu).
+6. **#71 Kunci aplikasi (PIN/sidik jari)** — diuji di HP sungguhan dan wajib ada jalur pemulihan agar pemilik tidak terkunci dari datanya sendiri.
+
+### Ketergantungan penting
+- #26 sebelum #20 (laporan memakai kategori baru).
+- #65 sebelum #55/#56 (ringkasan sebaiknya memakai data yang sudah pasti tersinkron).
+- #22 bersama #12 (FAB adalah pintu masuk catat cepat).
+- #72 setelah semua teks baru selesai.
+- #71 terakhir, setelah ada jalur pemulihan.
+
+<details>
+<summary>Arsip: roadmap lama (disusun sebelum v13, sebagian sudah terealisasi dengan nama lain)</summary>
 
 Urutan prioritas tetap: **Stabilitas > Keamanan > Akurasi Data > Fungsionalitas > Performa > Tampilan**. Ini rencana, bisa digeser.
 
-### 🚀 v10.0 — Desember 2026 · *Tab baru: Sehat & Kebiasaan*
+#### 🚀 v10.0 — Desember 2026 · *Tab baru: Sehat & Kebiasaan*
 **Unggulan:** tab **Sehat** — pelacak kebiasaan harian (minum air, tidur, olahraga, ibadah, bebas jajan) dengan centang cepat, streak, dan kalender panas (heatmap) per bulan; terhubung ke maskot Bybi.
 Pendukung:
 1. Kunci aplikasi (PIN, dan sidik jari di APK).
@@ -364,7 +417,7 @@ Pendukung:
 5. Pengingat kebiasaan lewat notifikasi HP.
 6. Uji otomatis dijalankan di GitHub Actions sebelum APK dibangun.
 
-### 🚀 v11.0 — Januari 2027 · *Tab baru: Dompet Pintar (Analitik Keuangan)*
+#### 🚀 v11.0 — Januari 2027 · *Tab baru: Dompet Pintar (Analitik Keuangan)*
 **Unggulan:** tab **Analitik** — dasbor grafik interaktif: tren pemasukan/pengeluaran, kategori terboros, perbandingan bulan, laporan tahunan, dan **prediksi sisa uang bulan ini**.
 Pendukung:
 1. Budget per kategori dengan batas bulanan dan peringatan.
@@ -374,7 +427,7 @@ Pendukung:
 5. Ekspor Excel (.xlsx).
 6. Target "no-spend day" dengan hitungan hari hemat.
 
-### 🚀 v12.0 — Februari 2027 · *Tab baru: Akademik*
+#### 🚀 v12.0 — Februari 2027 · *Tab baru: Akademik*
 **Unggulan:** tab **Akademik** — pusat urusan kuliah: kalkulator IPK/IPS dengan simulasi target nilai, jadwal ujian dengan hitung mundur, dan perencana belajar mingguan.
 Pendukung:
 1. Timer fokus (Pomodoro) terhubung ke tugas dan statistik waktu belajar.
@@ -384,7 +437,7 @@ Pendukung:
 5. Kartu nilai per mata kuliah (komponen, bobot, nilai sementara).
 6. Pengingat belajar sebelum ujian.
 
-### 🚀 v13.0 — Maret 2027 · *Fitur baru: Linimasa Hidup & "BYgf Wrapped"*
+#### 🚀 v13.0 — Maret 2027 · *Fitur baru: Linimasa Hidup & "BYgf Wrapped"*
 **Unggulan:** **Linimasa** — satu garis waktu per hari yang menggabungkan transaksi, tugas selesai, makanan, kebiasaan, mood, dan jurnal; plus **BYgf Wrapped** — ringkasan bulanan/tahunan bergaya "tahun ini kamu…" yang bisa dibagikan sebagai gambar.
 Pendukung:
 1. Buka Brankas dengan sidik jari (APK).
@@ -394,7 +447,7 @@ Pendukung:
 5. Foto pada jurnal harian.
 6. Pencarian global lintas semua tab dengan filter jenis.
 
-### 🚀 v14.0 — April 2027 · *Bybi 2.0: Asisten Pribadi + Performa*
+#### 🚀 v14.0 — April 2027 · *Bybi 2.0: Asisten Pribadi + Performa*
 **Unggulan:** **Bybi Asisten** — ringkasan mingguan otomatis ("pengeluaranmu naik 12%, 2 tugas hampir lewat"), saran tindakan, level & XP, dan koleksi aksesori maskot yang dibuka lewat pencapaian.
 Pendukung:
 1. Pecah penyimpanan data (satu blob → beberapa bagian) agar sinkron lebih cepat, dengan migrasi aman dan backup otomatis.
@@ -403,6 +456,8 @@ Pendukung:
 4. Tema baru dan pilihan warna aksen sendiri.
 5. Mode tampilan ringkas/lega dan penyempurnaan aksesibilitas.
 6. Onboarding singkat dan pembaruan README serta panduan APK.
+
+</details>
 
 ## Catatan Keamanan
 - Kunci Firebase web (`apiKey`, dll.) memang publik; keamanan data bergantung pada **Firebase Security Rules** (batasi tiap akun hanya ke `users/{uid}`).

@@ -24,20 +24,28 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
-        { version: 'v13.3.0', date: 'Desember 2026', items: [
+        { version: 'v13.4.0', date: 'Januari 2027', items: [
+            'Kuliah kini punya jadwal terpisah per semester. Judul besar "SEMESTER N" di atas halaman menunjukkan semester yang sedang dilihat, lengkap dengan status Berjalan, Libur, Pratinjau, atau Arsip.',
+            'Satu tombol gerigi ⚙️ untuk semua pengaturan: pilih semester, isi tanggal mulai dan selesai, serta ubah nama, hari, jam, dan ruangan matkul.',
+            'Di luar tanggal semester dianggap libur: absensi dan pengingat kelas berhenti. Begitu semester berikutnya mulai, jadwal berganti otomatis. Minggu ke-1 untuk UTS dan UAS ikut tanggal mulai semester.',
+            'Katalog matkul Semester 1 sampai 5 (Bisnis Digital) sudah terisi lengkap dengan kode dan SKS. Hari, jam, dan ruangan diisi sendiri sekitar H-7 sebelum kuliah, dan pengingat "Isi jadwal Semester N" muncul H-7, H-5, H-3, dan H-1 selama masih ada yang kosong.',
+            'Jadwal, absensi, dan tugas lama tetap aman: jadwal lama otomatis menjadi Semester 1, dan matkul lama yang namanya sama dengan katalog hanya diberi kode tanpa membuat duplikat. Rekap kehadiran dihitung per semester.',
+            'Perbaikan label bulan riwayat versi: nomor versi 13 berarti Januari 2027, 14 Februari, dan seterusnya.'
+        ] },
+        { version: 'v13.3.0', date: 'Januari 2027', items: [
             'Tagihan Rutin baru di Kelola: listrik, PDAM, WiFi, gas, dan lainnya dengan nominal yang berbeda tiap bulan. Isi nominal asli saat membayar, dibandingkan dengan bulan lalu dan rata-rata 3 bulan, lengkap dengan grafik.',
             'Bayar tagihan tercatat sebagai Pengeluaran (badge 🧾 Tagihan Rutin) dan benar-benar mengurangi saldo akun yang dipilih. Ditolak bila saldo kurang. Hapus transaksinya, tagihan kembali belum dibayar.',
             'Bukti pembayaran: lampirkan screenshot dari galeri, bisa ditambah atau diganti belakangan.',
             'Pengingat jatuh tempo H-3, H-1, dan hari-H; jam, mode, dan pilihan per tagihan diatur di Setelan > Notifikasi.'
         ] },
-        { version: 'v13.2.1', date: 'Desember 2026', items: [
+        { version: 'v13.2.1', date: 'Januari 2027', items: [
             'Pengingat setoran dipindah dari kartu Tabungan ke Setelan > Notifikasi: pilih tabungan mana yang diingatkan, di samping jam dan mode.'
         ] },
-        { version: 'v13.2.0', date: 'Desember 2026', items: [
+        { version: 'v13.2.0', date: 'Januari 2027', items: [
             'Halaman Masuk/Daftar didesain ulang: kartu lebih lapang, tab dengan pil geser, kolom isian dengan sorotan fokus, tombol bercahaya, dan logo tema di tampilan HP.',
             'Teks bantu yang berlebihan dihapus dari login, pengingat setoran Tabungan, dan label matkul di Lemari.'
         ] },
-        { version: 'v13.1.0', date: 'Desember 2026', items: [
+        { version: 'v13.1.0', date: 'Januari 2027', items: [
             'Tabungan dirombak: tiap tujuan punya foto sendiri (dari galeri, dikompres seperti Lemari), target nominal, batas tanggal, dan bisa digeser seperti carousel. Data tabungan lama tetap aman.',
             'Setoran harian, mingguan, atau bulanan: tiap periode yang sudah penuh dicoret di kalender setoran. Ada grafik dibanding rencana, rangkaian (streak), dan cincin progres yang bisa diketuk.',
             'Setor sekarang benar-benar mengurangi saldo asli (Cash atau dompet) dan ditolak bila saldo tidak cukup. Menarik mengembalikan uang ke akun yang dipilih.',

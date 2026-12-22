@@ -73,5 +73,24 @@
 .kp-week-no.is-exam { color: var(--warning-dark); }
 .kp-class-card.kp-exam-card { border-left-color: var(--danger); background: var(--danger-light); }
 .kp-day-btn.has-exam .kp-day-dot { background: var(--danger); opacity: 1; }
-.kp-sem-link { display: block; width: 100%; margin-top: .75rem; padding: .4rem 0; background: none; border: 0; text-align: left; font: inherit; font-size: .74rem; color: var(--text-muted); text-decoration: underline; }
-.kp-sem-link:hover { color: var(--primary); }
+
+/* ── Semester: label besar, tombol gerigi, pengaturan ── */
+.kp-gear { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--border-light); background: var(--bg-surface); font-size: 1.15rem; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: var(--transition-fast); }
+.kp-gear:hover { background: var(--bg-surface-hover); }
+.kp-gear:active { transform: scale(.94); }
+.kp-sem-big { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-light); }
+.kp-sem-title { margin: 0; font-size: 2.1rem; font-weight: 900; letter-spacing: .04em; line-height: 1.05; color: var(--primary); }
+.kp-sem-info { margin: .4rem 0 0; font-size: .85rem; color: var(--text-muted); }
+.kp-sem-st { display: inline-block; font-weight: 700; font-size: .7rem; padding: .18rem .6rem; border-radius: 999px; margin-right: .45rem; letter-spacing: .03em; text-transform: uppercase; }
+.kp-sem-st.run { background: var(--success-light); color: var(--success-dark); }
+.kp-sem-st.lib { background: var(--warning-light); color: var(--warning-dark); }
+.kp-sem-st.soon { background: var(--primary-light); color: var(--primary); }
+.kp-set-h { margin: 1.1rem 0 .4rem; font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.kp-set-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
+.kp-set-dates input { min-width: 0; width: 100%; box-sizing: border-box; }
+.kp-set-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid var(--border-light); }
+.kp-set-row:last-of-type { border-bottom: 0; }
+.kp-set-main { min-width: 0; }
+.kp-set-main b { font-size: .88rem; }
+.kp-set-main small { display: block; color: var(--text-muted); font-size: .72rem; }
+.kp-class-unsched { border-left-style: dashed; }

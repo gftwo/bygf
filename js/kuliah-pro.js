@@ -26,21 +26,77 @@
             return String(s==null?'':s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
 
+        // ---- semester & katalog matkul ----
+        // Katalog Penawaran Mata Kuliah S1 Bisnis Digital (angkatan 2025 & 2026): [kode, nama, sks].
+        // Hari/jam/ruangan sengaja kosong — diisi sendiri sekitar H-7 sebelum masuk kuliah.
+        const SEM_COUNT = 8;
+        const CATALOG = {
+            1: [['UIN-6002','Bahasa Indonesia Karya Tulis Ilmiah',2],['UIN-6003','Islam dan Moderasi Beragama',2],['UIN-6005','Ilmu Fiqih',2],['UIN-6007','Bahasa Inggris',2],['BSD-6009','Pengantar Bisnis Digital',2],['BSD-6011','Ilmu Ekonomi Mikro',2],['BSD-6012','Ilmu Ekonomi Makro',2],['BSD-6016','Matematika Ekonomi Dan Bisnis',3],['BSD-6028','Internet of Things (IoT) for Business',3]],
+            2: [['UIN-6001','Pendidikan Pancasila dan Kewarganegaraan',2],['UIN-6004','Falsafah Kesatuan Ilmu',2],['UIN-6006','Tauhid dan Akhlaq Tasawuf',2],['UIN-6008','Bahasa Arab',2],['BSD-6010','Pengantar Akuntansi',2],['BSD-6013','Tafsir Ayat dan Hadist Bisnis',2],['BSD-6014','Fiqih Muamalah Klasik',2],['BSD-6019','Algorithms and Programming',3],['BSD-6034','Digital Entrepreneurship',3]],
+            3: [['BSD-6015','Fiqih Muamalah Kontemporer',2],['BSD-6017','Statistika Deskriptif',2],['BSD-6018','Statistika Inferensial',2],['BSD-6027','Database System',3],['BSD-6029','Machine Learning & Artificial Intelligence (AI)',3],['BSD-6036','Manajemen Keuangan',2],['BSD-6037','Manajemen Pemasaran',2],['BSD-6038','Manajemen Sumber Daya Manusia',2],['BSD-6046','Decision Thinking and Business Model',2]],
+            4: [['BSD-6020','Web Development',3],['BSD-6031','Desain Komunikasi Visual',3],['BSD-6033','Graphic Design and Video Animation',3],['BSD-6035','Digital Marketing',3],['BSD-6041','Sistem Informasi Manajemen',2],['BSD-6042','Accountancy for Business',3],['BSD-6049','Metodologi Penelitian Kuantitatif',2],['BSD-6050','Metodologi Penelitian Kualitatif',2]],
+            5: [['BSD-6021','Data Analysis and Big Data',3],['BSD-6024','User Interface (UI) and User Experience (UX)',3],['BSD-6032','Cloud System Server',3],['BSD-6022','Financial Technology',3],['BSD-6039','Manajemen Produk Halal',2],['BSD-6040','Start-Up Matching',2],['BSD-6044','Social media management',3],['BSD-6051','Riset dan Seminar Bisnis Digital',2]]
+        };
+        const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+        function normName(t){ return String(t == null ? '' : t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+        function sameName(a, b){ return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 6 && (a.includes(b) || b.includes(a)))); }
+
+        function normalizeSemesters(src){
+            const arr = Array.isArray(src) ? src : (src && typeof src === 'object' ? Object.values(src) : []);
+            const out = [];
+            for(let n = 1; n <= SEM_COUNT; n++){
+                const f = arr.find(x => x && Number(x.n) === n) || {};
+                let st = ISO_RE.test(f.start) ? f.start : '', en = ISO_RE.test(f.end) ? f.end : '';
+                if(!st || !en || en <= st){ st = ''; en = ''; }
+                out.push({ n, start: st, end: en });
+            }
+            return out;
+        }
+
+        // Jadwal lama (tanpa field sem) otomatis menjadi Semester 1. Katalog matkul disemai sekali (catalogV)
+        // dengan id tetap 'cat-<kode>'; matkul lama yang namanya sama hanya diberi kode, jadwalnya tidak disentuh.
+        function seedCatalog(courses){
+            Object.keys(CATALOG).forEach(k => {
+                const sem = Number(k);
+                CATALOG[k].forEach(([kode, nama, sks]) => {
+                    if(courses.some(c => c.kode === kode || c.id === 'cat-' + kode)) return;
+                    const nn = normName(nama);
+                    const match = courses.find(c => !c.kode && c.sem === sem && sameName(normName(c.nama), nn));
+                    if(match){ match.kode = kode; if(!(Number(match.sks) > 0)) match.sks = sks; return; }
+                    courses.push({ id: 'cat-' + kode, nama, hari: -1, jamMulai: '', jamSelesai: '', sks, mode: 'offline', lokasi: '', sem, kode, catalog: true });
+                });
+            });
+        }
+
+        function normalizeState(s){
+            s = (s && typeof s === 'object') ? s : {};
+            const courses = (Array.isArray(s.courses) ? s.courses : []).filter(c => c && typeof c === 'object').map(c => {
+                const sem = Number.isInteger(Number(c.sem)) && Number(c.sem) >= 1 && Number(c.sem) <= SEM_COUNT ? Number(c.sem) : 1;
+                return Object.assign({}, c, { sem, kode: typeof c.kode === 'string' ? c.kode : '' });
+            });
+            if(s.catalogV !== 1) seedCatalog(courses);
+            return {
+                courses,
+                overrides: (s.overrides && typeof s.overrides === 'object') ? s.overrides : {},
+                attendance: (s.attendance && typeof s.attendance === 'object') ? s.attendance : {},
+                tasks: Array.isArray(s.tasks) ? s.tasks : [],
+                exams: Array.isArray(s.exams) ? s.exams : [],
+                semesterStart: typeof s.semesterStart === 'string' ? s.semesterStart : '',
+                semesters: normalizeSemesters(s.semesters),
+                catalogV: 1
+            };
+        }
+
         // ---- storage ----
-        function emptyState(){ return { courses:[], overrides:{}, attendance:{}, tasks:[], exams:[], semesterStart:'' }; }
+        function emptyState(){ return normalizeState({}); }
         function loadState(){
             try{
                 const raw = localStorage.getItem(KP_LS);
                 if(!raw) return emptyState();
                 const s = JSON.parse(raw);
-                return {
-                    courses: Array.isArray(s.courses) ? s.courses : [],
-                    overrides: (s.overrides && typeof s.overrides === 'object') ? s.overrides : {},
-                    attendance: (s.attendance && typeof s.attendance === 'object') ? s.attendance : {},
-                    tasks: Array.isArray(s.tasks) ? s.tasks : [],
-                    exams: Array.isArray(s.exams) ? s.exams : [],
-                    semesterStart: typeof s.semesterStart === 'string' ? s.semesterStart : ''
-                };
+                const st = normalizeState(s);
+                if(s.catalogV !== 1 || !Array.isArray(s.semesters)){ try{ localStorage.setItem(KP_LS, JSON.stringify(st)); }catch(e){} } // simpan hasil migrasi (sekali saja)
+                return st;
             }catch(e){ return emptyState(); }
         }
         function saveState(){
@@ -61,14 +117,7 @@
             try {
                 // Firebase Realtime Database membuang array/objek kosong saat disimpan — pulihkan
                 // field yang hilang biar render gak crash, sama seperti pola di Tugas Pro.
-                const clean = {
-                    courses: Array.isArray(dataObj.courses) ? dataObj.courses : [],
-                    overrides: (dataObj.overrides && typeof dataObj.overrides === 'object') ? dataObj.overrides : {},
-                    attendance: (dataObj.attendance && typeof dataObj.attendance === 'object') ? dataObj.attendance : {},
-                    tasks: Array.isArray(dataObj.tasks) ? dataObj.tasks : [],
-                    exams: Array.isArray(dataObj.exams) ? dataObj.exams : [],
-                    semesterStart: typeof dataObj.semesterStart === 'string' ? dataObj.semesterStart : ''
-                };
+                const clean = normalizeState(dataObj);
                 localStorage.setItem(KP_LS, JSON.stringify(clean));
                 state = clean;
                 renderWeekStrip(); renderScheduleList(); updateNavBadge();
@@ -92,13 +141,35 @@
         function overrideKey(courseId, dateISO){ return courseId + '_' + dateISO; }
         function courseById(id){ return state.courses.find(c => c.id === id); }
 
+        // ---- semester: status, semester yang berlaku, semester yang ditampilkan ----
+        function semConfigured(){ return state.semesters.some(x => x.start && x.end); }
+        function semForDate(dISO){ return state.semesters.find(x => x.start && x.end && dISO >= x.start && dISO <= x.end) || null; }
+        // -1 = tanggal semester belum diatur (tanpa filter, perilaku lama) · 0 = libur · n = semester n berjalan
+        function effSemN(dISO){ if(!semConfigured()) return -1; const x = semForDate(dISO); return x ? x.n : 0; }
+        function semStatus(x, todayISO){ if(!x.start || !x.end) return 'none'; if(todayISO < x.start) return 'soon'; if(todayISO > x.end) return 'done'; return 'run'; }
+        function nextSem(todayISO){ return state.semesters.filter(x => x.start && x.end && todayISO < x.start).sort((a,b) => a.start.localeCompare(b.start))[0] || null; }
+        function defaultSem(){
+            const t = isoDate(new Date()), run = semForDate(t);
+            if(run) return run.n;
+            const nx = nextSem(t); if(nx) return nx.n;
+            const done = state.semesters.filter(x => x.start && x.end).sort((a,b) => b.end.localeCompare(a.end))[0];
+            return done ? done.n : 1;
+        }
+        let viewSem = null, viewTouched = false;
+        function curSem(){ if(!viewTouched || !viewSem) viewSem = defaultSem(); return viewSem; }
+        function coursesOfSem(n){ return state.courses.filter(c => c.sem === n); }
+
         // Pindah jadwal: override matkul+tanggal asal berisi `movedTo` (tanggal tujuan).
         // Di tanggal asal kartu ditandai "dipindah" (isMoved), di tanggal tujuan muncul kartu pindahan (isMovedIn).
-        function getOccurrencesForDate(date){
+        // semOpt (angka) = tampilkan jadwal semester itu (untuk layar Jadwal); tanpa semOpt = semester yang BERLAKU pada tanggal itu
+        // (libur → kosong, sehingga absen, pengingat kelas, Beranda, dan Lemari ikut berhenti saat libur).
+        function getOccurrencesForDate(date, semOpt){
             const dISO = isoDate(date);
             const kpIdx = jsIdxToKpIdx(date.getDay());
+            const eff = (typeof semOpt === 'number') ? semOpt : effSemN(dISO);
+            const pass = c => eff === -1 || c.sem === eff;
             const list = state.courses
-                .filter(c => c.hari === kpIdx)
+                .filter(c => c.hari === kpIdx && pass(c))
                 .map(c => {
                     const ov = state.overrides[overrideKey(c.id, dISO)];
                     const merged = Object.assign({}, c, ov || {});
@@ -122,7 +193,7 @@
                 if(!ov || ov.movedTo !== dISO) return;
                 const i = k.lastIndexOf('_');
                 const c = courseById(k.slice(0, i));
-                if(!c) return;
+                if(!c || !pass(c)) return;
                 const merged = Object.assign({}, c, ov);
                 list.push({
                     courseId: c.id, dateISO: dISO, originISO: k.slice(i + 1),
@@ -138,21 +209,49 @@
 
         // ---- Semester & ujian (UTS minggu 8, UAS minggu 16) ----
         const EXAM_WEEKS = { 8: 'UTS', 16: 'UAS' };
+        // Minggu ke-1 = tanggal mulai semester yang mencakup minggu itu. Bila tanggal semester belum diatur,
+        // dipakai "awal semester" lama (semesterStart) supaya data lama tetap bekerja.
+        function semesterStartFor(monday){
+            const mISO = isoDate(monday), sISO = isoDate(addDays(monday, 6));
+            const x = state.semesters.find(y => y.start && y.end && y.start <= sISO && y.end >= mISO);
+            if(x) return x.start;
+            return semConfigured() ? '' : state.semesterStart;
+        }
         function semesterWeekNo(monday){
-            const start = parseISODate(state.semesterStart);
+            const start = parseISODate(semesterStartFor(monday));
             if(!start) return 0;
             return Math.round((monday - mondayOf(start)) / (7 * 86400000)) + 1;
         }
         function examsOnDate(dISO){
-            return state.exams.filter(x => x.dateISO === dISO).sort((a,b) => (a.jamMulai||'').localeCompare(b.jamMulai||''));
+            const n = curSem();
+            return state.exams.filter(x => x.dateISO === dISO && ((courseById(x.courseId) || { sem: n }).sem === n)).sort((a,b) => (a.jamMulai||'').localeCompare(b.jamMulai||''));
         }
 
-        // ---- render: header total sks ----
-        function updateTotalSks(){
-            const el = document.getElementById('kpTotalSks');
-            if(!el) return;
-            const total = state.courses.reduce((sum,c) => sum + (Number(c.sks)||0), 0);
-            el.textContent = `${total} SKS / minggu`;
+        // ---- render: header (label SEMESTER besar, total SKS, daftar di Pengaturan) ----
+        function renderHeader(){
+            const n = curSem(), x = state.semesters[n - 1], today = isoDate(new Date());
+            const sksEl = document.getElementById('kpTotalSks');
+            if(sksEl){
+                const total = coursesOfSem(n).filter(c => c.hari >= 0).reduce((sum, c) => sum + (Number(c.sks) || 0), 0);
+                sksEl.textContent = `${total} SKS / minggu`;
+            }
+            const big = document.getElementById('kpSemBig');
+            if(big){
+                const eff = effSemN(today);
+                let cls = 'soon', tag = '', info = '';
+                if(!semConfigured()){ tag = 'Tanggal belum diatur'; info = 'Atur tanggal semester di ⚙️ agar libur & pergantian jadwal berjalan otomatis'; }
+                else if(n === eff){ cls = 'run'; tag = 'Berjalan'; info = `${fmtDateLabel(parseISODate(x.start))} – ${fmtDateLabel(parseISODate(x.end))} · absen & pengingat aktif`; }
+                else if(eff === 0 && n === defaultSem()){
+                    const nx = nextSem(today); cls = 'lib'; tag = 'Libur';
+                    info = nx ? `Semester ${nx.n} mulai ${fmtDateLabel(parseISODate(nx.start))} (${Math.round((parseISODate(nx.start) - parseISODate(today)) / 864e5)} hari lagi) · absen & pengingat mati` : 'Semua semester yang diatur sudah selesai · absen & pengingat mati';
+                }
+                else if(semStatus(x, today) === 'done'){ tag = 'Arsip'; info = `Sudah selesai · ${fmtDateLabel(parseISODate(x.start))} – ${fmtDateLabel(parseISODate(x.end))}`; }
+                else if(semStatus(x, today) === 'soon'){ tag = 'Pratinjau'; info = `Mulai ${fmtDateLabel(parseISODate(x.start))}`; }
+                else { tag = 'Belum diatur'; info = 'Tanggal semester ini belum diisi (⚙️)'; }
+                big.innerHTML = `<h1 class="kp-sem-title">SEMESTER ${n}</h1><p class="kp-sem-info"><span class="kp-sem-st ${cls}">${escapeHtml(tag)}</span>${escapeHtml(info)}</p>`;
+            }
+            const modal = document.getElementById('kpSettingsModal');
+            if(modal && modal.classList.contains('show')) renderSettings();
         }
 
         // ---- render: week & day strip ----
@@ -164,12 +263,9 @@
                 const wk = semesterWeekNo(monday);
                 const range = `${monday.getDate()} ${MONTH_NAMES[monday.getMonth()]} - ${sunday.getDate()} ${MONTH_NAMES[sunday.getMonth()]} ${sunday.getFullYear()}`;
                 const exam = EXAM_WEEKS[wk];
-                const wkHtml = wk >= 1 && wk <= 16 ? `<div class="kp-week-no${exam ? ' is-exam' : ''}">Minggu ke-${wk}${exam ? ' · ' + (exam === 'UTS' ? '📝 UTS' : '🎓 UAS') : ''}</div>` : (state.semesterStart ? '<div class="kp-week-no">Di luar semester</div>' : '');
+                const wkHtml = wk >= 1 ? `<div class="kp-week-no${exam ? ' is-exam' : ''}">Minggu ke-${wk}${exam ? ' · ' + (exam === 'UTS' ? '📝 UTS' : '🎓 UAS') : ''}</div>` : ((semConfigured() || state.semesterStart) ? '<div class="kp-week-no">Di luar semester (libur)</div>' : '');
                 label.innerHTML = `<div>${range}</div>${wkHtml}`;
             }
-            const semLink = document.querySelector('.kp-sem-link');
-            if(semLink) semLink.textContent = state.semesterStart ? `⚙️ Awal semester: ${fmtDateLabel(parseISODate(state.semesterStart))} (ubah)` : '⚙️ Atur awal semester (minggu ke-1) agar UTS minggu 8 dan UAS minggu 16 terlihat';
-
             const strip = document.getElementById('kpDayStrip');
             if(!strip) return;
             const todayISOStr = isoDate(new Date());
@@ -177,7 +273,7 @@
             for(let i=0;i<7;i++){
                 const d = addDays(monday, i);
                 const dISO = isoDate(d);
-                const occ = getOccurrencesForDate(d).filter(o => !o.isLibur && !o.isMoved);
+                const occ = getOccurrencesForDate(d, curSem()).filter(o => !o.isLibur && !o.isMoved);
                 const hasExam = examsOnDate(dISO).length > 0;
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -196,11 +292,14 @@
         function renderUnscheduled(){
             const wrap = document.getElementById('kpUnscheduled');
             if(!wrap) return;
-            const list = state.courses.filter(c => c.hari < 0);
+            const n = curSem(), x = state.semesters[n - 1], today = isoDate(new Date());
+            const list = coursesOfSem(n).filter(c => c.hari < 0);
             wrap.style.display = list.length ? 'block' : 'none';
             if(!list.length){ wrap.innerHTML = ''; return; }
-            wrap.innerHTML = `<h3 class="font-bold" style="margin:0 0 .25rem;">Belum dijadwalkan</h3><p class="text-muted text-xs" style="margin:0 0 .75rem;">Matkul ini dipakai di Catatan Kuliah. Ubah untuk menentukan hari & jamnya.</p>` +
-                list.map(c => `<div class="kp-class-card"><div class="kp-class-main"><div class="kp-class-title">${escapeHtml(c.nama)}</div></div><div class="kp-class-actions"><button type="button" class="kp-icon-btn" title="Ubah" onclick="KuliahPro.openCourseModal('${c.id}','')">✏️</button></div></div>`).join('');
+            const left = (x.start && today < x.start) ? Math.round((parseISODate(x.start) - parseISODate(today)) / 864e5) : null;
+            const hint = (left !== null && left <= 7) ? `⏳ Kuliah mulai ${left === 0 ? 'hari ini' : left + ' hari lagi'} — saatnya mengisi hari & jam.` : 'Isi hari, jam, dan ruangan sekitar H-7 sebelum masuk kuliah. Ruangan boleh menyusul.';
+            wrap.innerHTML = `<h3 class="font-bold" style="margin:0 0 .25rem;">Belum dijadwalkan <span class="kp-tag kp-tag-muted">${list.length}</span></h3><p class="text-muted text-xs" style="margin:0 0 .75rem;">${hint}</p>` +
+                list.map(c => `<div class="kp-class-card kp-class-unsched"><div class="kp-class-main"><div class="kp-class-title">${escapeHtml(c.nama)}</div><div class="kp-class-meta">${c.kode ? `<span>${escapeHtml(c.kode)}</span>` : ''}${Number(c.sks) > 0 ? `<span>📚 ${Number(c.sks)} SKS</span>` : ''}</div></div><div class="kp-class-actions"><button type="button" class="btn btn-primary btn-sm" onclick="KuliahPro.openCourseModal('${c.id}','')">Atur jadwal</button></div></div>`).join('');
         }
 
         function renderScheduleList(){
@@ -211,7 +310,9 @@
             if(labelEl) labelEl.textContent = `${DAY_NAMES[selectedDayIdx]}, ${fmtDateLabel(date)}`;
 
             renderUnscheduled();
-            const occ = getOccurrencesForDate(date);
+            const n = curSem(), sx = state.semesters[n - 1], dISO0 = isoDate(date);
+            const outside = semConfigured() && sx.start && (dISO0 < sx.start || dISO0 > sx.end);
+            const occ = getOccurrencesForDate(date, n);
             const exams = examsOnDate(isoDate(date));
             const examHtml = exams.map(x => {
                 const c = courseById(x.courseId);
@@ -224,11 +325,12 @@
                 </div>`;
             }).join('');
             if(!occ.length && !exams.length){
-                listEl.innerHTML = `<div class="kp-empty">Belum ada matkul di hari ini. Yuk tambahkan 👆</div>`;
-                updateTotalSks();
+                listEl.innerHTML = outside ? `<div class="kp-empty">🏖️ Tanggal ini di luar Semester ${n} (libur) — tidak ada kuliah.</div>` : `<div class="kp-empty">Belum ada matkul di hari ini. Yuk tambahkan 👆</div>`;
+                renderHeader();
                 return;
             }
-            listEl.innerHTML = examHtml + occ.map(o => {
+            const outsideNote = outside ? `<p class="text-muted text-xs" style="margin:0 0 .6rem;">🏖️ Tanggal ini di luar Semester ${n} (libur) — tidak ada kuliah. Di bawah adalah jadwal mingguannya.</p>` : '';
+            listEl.innerHTML = outsideNote + examHtml + occ.map(o => {
                 if(o.isMoved){
                     return `<div class="kp-class-card is-libur"><div class="kp-class-main">
                         <div class="kp-class-title">${escapeHtml(o.nama)} <span class="kp-tag kp-tag-muted">🔀 Dipindah ke ${fmtDateLabel(parseISODate(o.movedTo))}</span></div>
@@ -263,7 +365,7 @@
                     </div>
                 </div>`;
             }).join('');
-            updateTotalSks();
+            renderHeader();
         }
 
         // ---- Tabs ----
@@ -354,7 +456,7 @@
             if(jamMulai && jamSelesai && jamSelesai <= jamMulai){ App.UI.showToast('Jam selesai harus setelah jam mulai', 'error'); return; }
 
             if(!id){
-                state.courses.push({ id: uid(), nama, hari, jamMulai, jamSelesai, sks, mode, lokasi });
+                state.courses.push({ id: uid(), nama, hari, jamMulai, jamSelesai, sks, mode, lokasi, sem: curSem(), kode: '' });
                 saveState();
                 App.UI.showToast('Matkul ditambahkan!', 'success');
             } else if(editDate && scopeChoice === 'week'){
@@ -420,6 +522,10 @@
             const d = parseISODate(dISO);
             const occ = getOccurrencesForDate(d).filter(o => !o.isMoved);
             const wrap = document.getElementById('kpAbsenToday');
+            if(effSemN(dISO) === 0){
+                wrap.innerHTML = `<div class="kp-empty">🏖️ Tanggal ini di luar semester (libur) — absensi dimatikan.</div>`;
+                return;
+            }
             if(!occ.length){
                 wrap.innerHTML = `<div class="kp-empty">Tidak ada matkul terjadwal di tanggal ini.</div>`;
                 return;
@@ -447,6 +553,7 @@
         }
 
         function markHadir(courseId, dateISO){
+            if(effSemN(dateISO) === 0){ App.UI.showToast('Sedang libur semester — absensi dimatikan', 'error'); return; }
             state.attendance[attendKey(courseId, dateISO)] = { status:'hadir' };
             saveState();
             renderAbsenToday(); renderAbsenTable();
@@ -478,7 +585,8 @@
         function renderAbsenFilter(){
             const sel = document.getElementById('kpAbsenFilter');
             const cur = sel.value;
-            sel.innerHTML = '<option value="">Semua Matkul</option>' + state.courses.map(c => `<option value="${c.id}">${escapeHtml(c.nama)}</option>`).join('');
+            const rt = document.getElementById('kpRekapTitle'); if(rt) rt.textContent = `📊 Rekap Kehadiran · Semester ${curSem()}`;
+            sel.innerHTML = `<option value="">Semua Matkul — Semester ${curSem()}</option>` + coursesOfSem(curSem()).map(c => `<option value="${c.id}">${escapeHtml(c.nama)}</option>`).join('');
             sel.value = cur || '';
             sel.onchange = renderAbsenTable;
         }
@@ -494,7 +602,7 @@
 
         function renderAbsenTable(){
             const filter = document.getElementById('kpAbsenFilter').value;
-            let recs = allAttendanceRecords();
+            let recs = allAttendanceRecords().filter(r => { const c = courseById(r.courseId); return c ? c.sem === curSem() : curSem() === 1; }); // catatan matkul yang sudah dihapus tetap tampil di Semester 1
             if(filter) recs = recs.filter(r => r.courseId === filter);
             const tbody = document.getElementById('kpAbsenTableBody');
             if(!recs.length){
@@ -546,7 +654,9 @@
 
         // ---- Tasks ----
         function fillCourseSelect(selectEl, selectedId){
+            const sel = courseById(selectedId);
             selectEl.innerHTML = '<option value="">Umum / Tidak terkait</option>' + state.courses
+                .filter(c => c.sem === curSem() || (sel && c.id === sel.id))
                 .slice().sort((a,b)=> a.hari - b.hari || (a.jamMulai||'').localeCompare(b.jamMulai||''))
                 .map(c => `<option value="${c.id}" ${c.id===selectedId?'selected':''}>${escapeHtml(c.nama)} (${dayShort(c.hari)})</option>`).join('');
         }
@@ -727,7 +837,7 @@
 
         // ---- Ujian UTS / UAS ----
         function openExamModal(examId){
-            if(!state.courses.length){ App.UI.showToast('Tambahkan matkul dulu', 'error'); return; }
+            if(!coursesOfSem(curSem()).length && !examId){ App.UI.showToast('Tambahkan matkul dulu', 'error'); return; }
             const x = examId ? state.exams.find(e => e.id === examId) : null;
             const examSel = document.getElementById('kpExamCourse');
             fillCourseSelect(examSel, x ? x.courseId : '');
@@ -778,24 +888,68 @@
             renderWeekStrip(); renderScheduleList();
         }
 
-        function openSemesterModal(){
-            document.getElementById('kpSemStart').value = state.semesterStart || '';
-            App.UI.showModal('kpSemesterModal');
+        // ---- Pengaturan Kuliah (tombol gerigi): pilih semester, tanggal semester, daftar matkul ----
+        function openSettings(){
+            renderSettings();
+            App.UI.showModal('kpSettingsModal');
+        }
+        function renderSettings(){
+            const body = document.getElementById('kpSettingsBody');
+            if(!body) return;
+            const n = curSem(), x = state.semesters[n - 1], list = coursesOfSem(n).slice().sort((a,b) => (a.hari < 0) - (b.hari < 0) || a.hari - b.hari || (a.jamMulai||'').localeCompare(b.jamMulai||'') || String(a.nama).localeCompare(String(b.nama)));
+            const run = effSemN(isoDate(new Date()));
+            const startVal = x.start || ((n === 1 && !semConfigured()) ? state.semesterStart : '');
+            const sks = list.reduce((sum, c) => sum + (Number(c.sks) || 0), 0);
+            body.innerHTML = `
+                <div class="form-group" style="margin-bottom:0;"><label for="kpSetSem">Semester</label>
+                    <select id="kpSetSem" onchange="KuliahPro.setViewSem(this.value)">${state.semesters.map(y => `<option value="${y.n}"${y.n === n ? ' selected' : ''}>Semester ${y.n}${y.n === run ? ' (berjalan)' : ''}</option>`).join('')}</select></div>
+                <h4 class="kp-set-h">Tanggal semester</h4>
+                <div class="kp-set-dates">
+                    <div class="form-group" style="margin:0;"><label for="kpSemA">Mulai</label><input type="date" id="kpSemA" value="${escapeHtml(startVal)}"></div>
+                    <div class="form-group" style="margin:0;"><label for="kpSemB">Selesai (akhir UAS)</label><input type="date" id="kpSemB" value="${escapeHtml(x.end)}"></div>
+                </div>
+                <p class="text-muted text-xs" style="margin:.5rem 0 0;">Di luar tanggal ini = libur: absen & pengingat kelas berhenti, dan jadwal berganti otomatis saat semester berikutnya mulai. Tanggal mulai juga jadi minggu ke-1 untuk UTS & UAS. Kosongkan kedua tanggal untuk menghapus.</p>
+                <p class="text-xs" style="color:var(--danger-dark);min-height:1em;margin:.3rem 0;" id="kpSemErr"></p>
+                <button type="button" class="btn btn-primary btn-sm" onclick="KuliahPro.saveSemDates()">Simpan tanggal</button>
+                <h4 class="kp-set-h">Matkul · ${list.length} · ${sks} SKS</h4>
+                ${list.length ? list.map(c => `<div class="kp-set-row"><div class="kp-set-main"><b>${escapeHtml(c.nama)}</b><small>${c.kode ? escapeHtml(c.kode) + ' · ' : ''}${Number(c.sks) || 0} SKS · ${c.hari >= 0 ? DAY_NAMES[c.hari] + ' ' + escapeHtml((c.jamMulai||'-') + '-' + (c.jamSelesai||'-')) : 'belum dijadwalkan'} · 📍 ${escapeHtml(c.lokasi || 'ruang menyusul')}</small></div><button type="button" class="kp-icon-btn" title="Ubah" aria-label="Ubah ${escapeHtml(c.nama)}" onclick="KuliahPro.openCourseModal('${c.id}','')">✏️</button></div>`).join('') : '<div class="kp-empty">Belum ada matkul di semester ini.</div>'}
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:.7rem;" onclick="KuliahPro.openCourseModal()">+ Tambah matkul</button>`;
+        }
+        function setViewSem(v){
+            const n = parseInt(v, 10);
+            if(!(n >= 1 && n <= SEM_COUNT)) return;
+            viewSem = n; viewTouched = true;
+            renderWeekStrip(); renderScheduleList();
+            const absensiPane = document.getElementById('kpPane-absensi');
+            if(absensiPane && absensiPane.style.display !== 'none') renderAbsensi();
+        }
+        function saveSemDates(){
+            const n = curSem(), err = document.getElementById('kpSemErr');
+            const st = document.getElementById('kpSemA').value, en = document.getElementById('kpSemB').value;
+            const fail = msg => { if(err) err.textContent = msg; };
+            if(!!st !== !!en) return fail('Isi kedua tanggal, atau kosongkan keduanya.');
+            if(st && en <= st) return fail('Tanggal selesai harus setelah tanggal mulai.');
+            const next = state.semesters.map(y => y.n === n ? { n, start: st, end: en } : y);
+            const f = next.filter(y => y.start).sort((a,b) => a.start.localeCompare(b.start));
+            for(let i = 1; i < f.length; i++) if(f[i].start <= f[i-1].end) return fail(`Semester ${f[i-1].n} dan ${f[i].n} tanggalnya bertumpuk.`);
+            state.semesters = next;
+            saveState();
+            renderWeekStrip(); renderScheduleList();
+            App.UI.showToast(st ? 'Tanggal semester disimpan' : 'Tanggal semester dihapus', 'success');
         }
 
-        function saveSemester(e){
-            e.preventDefault();
-            state.semesterStart = document.getElementById('kpSemStart').value || '';
-            saveState();
-            App.UI.closeModal('kpSemesterModal');
-            renderWeekStrip(); renderScheduleList();
-            App.UI.showToast(state.semesterStart ? 'Awal semester disimpan' : 'Awal semester dihapus', 'success');
+        // Semester yang akan mulai dan masih punya matkul tanpa hari/jam → dipakai pengingat "Isi jadwal Semester N" (H-7).
+        function semesterPrompts(){
+            const t = isoDate(new Date());
+            return state.semesters.filter(x => x.start && x.end && x.start > t)
+                .map(x => ({ n: x.n, start: x.start, missing: coursesOfSem(x.n).filter(c => c.hari < 0).length }))
+                .filter(x => x.missing > 0);
         }
 
         // ---- init ----
         function init(){
             renderWeekStrip();
-            renderScheduleList();
+            renderScheduleList(); // sekaligus menggambar label semester
             updateNavBadge();
         }
 
@@ -805,7 +959,8 @@
         // ---- API untuk modul Catatan Kuliah (daftar matkul tunggal) ----
         function getCourses(){
             const seen = new Set(), out = [];
-            state.courses.forEach(c => { const k = String(c.nama||'').trim().toLowerCase(); if(!k || seen.has(k)) return; seen.add(k); out.push({ id: c.id, name: String(c.nama).trim() }); });
+            const cur = defaultSem();
+            state.courses.forEach(c => { if(c.catalog && c.hari < 0 && c.sem > cur) return; /* katalog semester mendatang belum dimunculkan di daftar Catatan */ const k = String(c.nama||'').trim().toLowerCase(); if(!k || seen.has(k)) return; seen.add(k); out.push({ id: c.id, name: String(c.nama).trim() }); });
             return out;
         }
         function ensureCourse(name){ // cari berdasarkan nama; buat bila belum ada (tanpa jadwal). Hanya menyimpan lokal — sinkron akun mengikuti simpanan berikutnya.
@@ -813,7 +968,7 @@
             const found = state.courses.find(c => String(c.nama||'').trim().toLowerCase() === k);
             if(found) return found.id;
             const id = uid();
-            state.courses.push({ id, nama: nm, hari: -1, jamMulai: '', jamSelesai: '', sks: 0, mode: 'offline', lokasi: '' });
+            state.courses.push({ id, nama: nm, hari: -1, jamMulai: '', jamSelesai: '', sks: 0, mode: 'offline', lokasi: '', sem: defaultSem(), kode: '' });
             try{ localStorage.setItem(KP_LS, JSON.stringify(state)); }catch(e){}
             renderScheduleList();
             return id;
@@ -864,7 +1019,7 @@
         window.KuliahPro = {
             getCourses, ensureCourse, todaySchedule, classCount, getTasks, attendanceStats, upcomingClasses, getAttendance: () => state.attendance,
             switchTab, shiftWeek, openCourseModal, saveCourse, deleteCourse, setScope, toggleLiburWeek,
-            openMoveModal, saveMove, undoMove, openExamModal, saveExam, deleteExam, openSemesterModal, saveSemester,
+            openMoveModal, saveMove, undoMove, openExamModal, saveExam, deleteExam, openSettings, openSemesterModal: openSettings, setViewSem, saveSemDates, semesterPrompts,
             markHadir, openAttendanceModal, saveAttendanceReason, deleteAttendance,
             openTaskModal, saveTask, deleteTask, toggleTaskDone
         };

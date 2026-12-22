@@ -63,7 +63,7 @@
     <link rel="stylesheet" href="css/home-popups.css">
     <link rel="stylesheet" href="css/kuliah.css">
     <link rel="stylesheet" href="css/reminder.css">
-    <link rel="stylesheet" href="css/modules.css?v=13.3.0">
+    <link rel="stylesheet" href="css/modules.css?v=13.4.0">
     <link rel="stylesheet" href="css/bygf-themes.css">
     <link rel="stylesheet" href="css/bygf-shell.css">
     <link rel="stylesheet" href="css/bygf-modules.css">
@@ -752,7 +752,7 @@
 
                 <div style="text-align: center; margin-top: 2rem;">
                     <button type="button" class="text-xs font-bold" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:0.5rem;" onclick="App.UI.openChangelog()">📜 Lihat Riwayat Update</button>
-                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.3.0</p>
+                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.4.0</p>
                 </div>
             </div>
 
@@ -766,8 +766,12 @@
                     <div>
                         <h2 class="font-bold" style="margin-bottom: 0.15rem;">🎓 Kuliah</h2>
                     </div>
-                    <span class="kp-tag kp-tag-muted" id="kpTotalSks" style="font-size:0.7rem;padding:0.35rem 0.7rem;">0 SKS / minggu</span>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="kp-tag kp-tag-muted" id="kpTotalSks" style="font-size:0.7rem;padding:0.35rem 0.7rem;">0 SKS / minggu</span>
+                        <button type="button" class="kp-gear" id="kpGearBtn" aria-label="Pengaturan Kuliah" title="Pengaturan Kuliah" onclick="KuliahPro.openSettings()">⚙️</button>
+                    </div>
                 </div>
+                <div class="kp-sem-big" id="kpSemBig"></div>
             </div>
 
             <div class="card" style="padding:0.6rem;">
@@ -787,7 +791,6 @@
                         <button type="button" class="kp-week-btn" onclick="KuliahPro.shiftWeek(1)">›</button>
                     </div>
                     <div class="kp-day-strip" id="kpDayStrip"></div>
-                    <button type="button" class="kp-sem-link" onclick="KuliahPro.openSemesterModal()">⚙️ Atur awal semester (minggu ke-1) agar UTS minggu 8 dan UAS minggu 16 terlihat</button>
                 </div>
 
                 <div class="card">
@@ -815,7 +818,7 @@
 
                 <div class="card">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
-                        <h3 class="font-bold" style="margin:0;">📊 Rekap Kehadiran</h3>
+                        <h3 class="font-bold" style="margin:0;" id="kpRekapTitle">📊 Rekap Kehadiran</h3>
                         <select id="kpAbsenFilter" style="width:auto;min-width:160px;padding:0.5rem 2rem 0.5rem 0.85rem;font-size:0.82rem;"></select>
                     </div>
                     <div class="kp-summary-grid" id="kpAbsenSummary"></div>
@@ -879,14 +882,10 @@
             </div>
         </div>
 
-        <div id="kpSemesterModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('kpSemesterModal')">
-            <div class="modal-content" style="max-width:400px;">
-                <div class="modal-header"><h2>Awal Semester</h2><button class="modal-close" aria-label="Tutup" onclick="App.UI.closeModal('kpSemesterModal')">&times;</button></div>
-                <form onsubmit="KuliahPro.saveSemester(event)">
-                    <div class="form-group"><label for="kpSemStart">Tanggal kuliah minggu ke-1 dimulai</label><input type="date" id="kpSemStart"></div>
-                    <p class="text-muted text-xs" style="margin:0 0 .75rem;">Dipakai untuk menghitung nomor minggu. Minggu ke-8 ditandai UTS dan minggu ke-16 ditandai UAS. Kosongkan untuk menghapus.</p>
-                    <div style="display:flex;gap:.6rem;"><button type="button" class="btn btn-secondary" style="flex:1;" onclick="App.UI.closeModal('kpSemesterModal')">Batal</button><button type="submit" class="btn btn-primary" style="flex:1;">Simpan</button></div>
-                </form>
+        <div id="kpSettingsModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('kpSettingsModal')">
+            <div class="modal-content" style="max-width:460px;">
+                <div class="modal-header"><h2>⚙️ Pengaturan Kuliah</h2><button class="modal-close" aria-label="Tutup" onclick="App.UI.closeModal('kpSettingsModal')">&times;</button></div>
+                <div id="kpSettingsBody"></div>
             </div>
         </div>
 
