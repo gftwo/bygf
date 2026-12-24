@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v13.4.0**
+**Versi saat ini: v13.6.0**
 
 ---
 
@@ -14,7 +14,7 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
 - [Roadmap v14–v16](#roadmap-v14v16)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v13.6.0](#v1360) · [v13.5.0](#v1350) · [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -63,6 +63,18 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v13.6.0
+
+*Januari 2027*
+
+Lima widget Android bergambar (hanya APK; kode di `native/android/`). `GlassesWidget`, `CassetteWidget`, `CloudWidget` ("Being together": tanggal hari ini + angka hari ke-N tahun ini, tata letak sama di `CounterWidget`), `PreciousWidget` (tanggal, hari ke-N, 1 dari 7 kalimat motivasi `PreciousWidget.QUOTES`, indeks = nomor hari lokal mod 7), dan `ClockWidget` (jam dan tanggal pakai `TextClock`, kalender bulan ini dan ikon baterai digambar di `build()`). Widget bergambar digambar sebagai satu bitmap seukuran widget (`ArtWidget`, foto di `res/drawable-nodpi/art_*.jpg`, font di `assets/fonts/`, dipangkas ke huruf Latin dasar), ukuran mengikuti `OPTION_APPWIDGET_*`. `WidgetTick` (alarm tidak tepat waktu: tengah malam atau 15 menit sekali, ditambah siaran DATE_CHANGED / TIME_SET / TIMEZONE_CHANGED) menggambar ulang kelimanya lewat `BygfWidgets.updateTime`. `apply.py` kini juga menyalin `native/android/assets` dan memasang 11 widget + penerima `WidgetTick`. Tidak ada perubahan pada data atau kode web.
+
+### v13.5.0
+
+*Januari 2027*
+
+Widget Android (hanya APK; kode di `native/android/`). Widget baru `TodayWidget` ("Hari ini", 4×5, bisa diubah ukurannya): total saldo + kotak sub saldo + cash, daftar kuliah, daftar tugas. Jumlah baris menyesuaikan tinggi widget (`OPTION_APPWIDGET_MAX_HEIGHT`). Kotak di kuliah = hadir, kotak di tugas = selesai. Ceklis ditulis ke antrean di `SharedPreferences` (`BygfWidgets.toggleItem`), langsung tampil di widget, lalu diterapkan ke data saat aplikasi dibuka: `App.Native.drainWidget()` memanggil `takeWidgetActions`, menerapkan lewat `AppModules.api('daily').setDone`, `KuliahPro.setTaskDone`, dan `KuliahPro.setHadir` (idempoten, tidak menimpa catatan sakit/izin/alpa, ditolak saat libur semester), lalu `ackWidgetActions`. Data widget kini membawa `balance.subs` dan `board` (tugas dan kuliah hari ini). Semua widget memakai latar gradasi per widget (`wbg_*`), lingkaran dekorasi, dan baris `wchip`. Saldo 4×2 menampilkan kotak sub saldo + cash. `apply.py` memasang 6 widget dan aman diulang. Belum diuji di perangkat: build CI dan tampilan di launcher.
 
 ### v13.4.0
 

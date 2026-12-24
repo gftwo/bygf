@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_tasks_desc">Tugas yang jatuh tempo atau belum selesai</string>
-    <string name="widget_balance_desc">Saldo total dengan tombol sembunyikan</string>
+    <string name="widget_balance_desc">Saldo total, sub saldo, dan cash dengan tombol sembunyikan</string>
     <string name="widget_class_desc">Jadwal kuliah hari ini; lanjut ke besok bila sudah selesai</string>
     <string name="widget_wear_desc">Pakaian hari ini dan yang waktunya dicuci</string>
     <string name="widget_note_desc">Ketuk untuk menulis catatan cepat</string>
+    <string name="widget_today_desc">Saldo, sub saldo, cash, kuliah dan tugas hari ini. Ceklis langsung dari widget</string>
+    <string name="widget_glasses_desc">Being together: tanggal hari ini dan hari ke-N tahun ini, latar kacamata</string>
+    <string name="widget_cassette_desc">Being together: tanggal hari ini dan hari ke-N tahun ini, latar kaset</string>
+    <string name="widget_cloud_desc">Being together: tanggal hari ini dan hari ke-N tahun ini, latar langit berawan</string>
+    <string name="widget_precious_desc">Kalimat motivasi harian, tanggal hari ini, dan hari ke-N, dengan hati buram</string>
+    <string name="widget_clock_desc">Jam, tanggal, baterai, dan kalender bulan ini, latar hitam</string>
 </resources>

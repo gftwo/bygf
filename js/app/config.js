@@ -24,6 +24,20 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.6.0', date: 'Januari 2027', items: [
+            'Lima widget baru bergambar (APK): Being together kacamata, kaset, dan langit berawan, Precious, serta Jam + Kalender hitam.',
+            'Tiga widget Being together menampilkan tanggal hari ini dan angka hari ke-N tahun ini yang berganti otomatis tiap hari. Latar memakai gambar masing-masing.',
+            'Widget Precious menampilkan tanggal, hari ke-N, dan satu dari 7 kalimat motivasi yang berganti tiap hari, dengan latar hati buram.',
+            'Widget Jam + Kalender: jam dan tanggal berjalan sendiri, kalender bulan ini menandai hari ini dengan lingkaran, dan ikon baterai mengikuti persentase baterai HP.',
+            'Catatan: pergantian hari bergantung pada alarm Android yang tidak tepat waktu, jadi bisa terlambat beberapa menit; membuka BYgf juga menyegarkan widget.'
+        ] },
+        { version: 'v13.5.0', date: 'Januari 2027', items: [
+            'Widget baru "Hari ini" (APK): total saldo dengan sub saldo di bawahnya, total cash, kuliah hari ini, dan tugas hari ini dalam satu widget yang bisa diubah ukurannya.',
+            'Kotak ☐ di widget bisa diketuk langsung: di kuliah berarti Hadir, di tugas berarti selesai. Ketuk lagi untuk membatalkan. Ceklis langsung terlihat di widget, lalu diterapkan ke data aplikasi dan cloud saat BYgf dibuka berikutnya.',
+            'Semua widget tampil lebih berwarna: latar gradasi per widget, lingkaran dekorasi dengan emoji, dan baris berupa kotak transparan.',
+            'Widget Saldo kini menampilkan kotak per sub saldo dan cash di bawah total, menyesuaikan tinggi widget. Tombol 👁 menyembunyikan semua angka, termasuk di widget Hari ini.',
+            'Catatan: jadwal dan tugas di widget hanya berlaku di hari yang sama; bila sudah berganti hari, buka BYgf sekali untuk memperbarui.'
+        ] },
         { version: 'v13.4.0', date: 'Januari 2027', items: [
             'Kuliah kini punya jadwal terpisah per semester. Judul besar "SEMESTER N" di atas halaman menunjukkan semester yang sedang dilihat, lengkap dengan status Berjalan, Libur, Pratinjau, atau Arsip.',
             'Satu tombol gerigi ⚙️ untuk semua pengaturan: pilih semester, isi tanggal mulai dan selesai, serta ubah nama, hari, jam, dan ruangan matkul.',
