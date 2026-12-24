@@ -9,6 +9,9 @@ import org.json.JSONObject;
 /** Catatan cepat: ketuk untuk langsung membuka tab Catatan. Tidak butuh data dari aplikasi. */
 public class NoteWidget extends BaseWidget {
     @Override protected int layoutId() { return R.layout.widget_list; }
+    @Override protected int bgRes() { return R.drawable.wbg_note; }
+    @Override protected String deco() { return "✏️"; }
+    @Override protected boolean darkInk() { return true; }
     @Override protected String route() { return "catatan"; }
 
     @Override

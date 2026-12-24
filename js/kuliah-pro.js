@@ -560,6 +560,21 @@
             App.UI.showToast('Ditandai hadir ✅', 'success');
         }
 
+        // Dipakai widget "Hari ini". Idempoten: tidak mengubah bila statusnya sudah sama, tidak menimpa catatan absen lain (sakit/izin/alpa).
+        function setHadir(courseId, dateISO, hadir){
+            if(!courseById(courseId) || effSemN(dateISO) === 0) return false;
+            const k = attendKey(courseId, dateISO), rec = state.attendance[k];
+            if(hadir){
+                if(rec) return false;
+                state.attendance[k] = { status:'hadir' };
+            } else {
+                if(!rec || rec.status !== 'hadir') return false;
+                delete state.attendance[k];
+            }
+            saveState(); renderAbsenToday(); renderAbsenTable();
+            return true;
+        }
+
         function openAttendanceModal(courseId, dateISO){
             const c = courseById(courseId);
             const occ = getOccurrencesForDate(parseISODate(dateISO)).find(o => o.courseId === courseId);
@@ -715,6 +730,8 @@
             renderTasks();
             App.UI.showToast('Tugas dihapus', 'success');
         }
+
+        function setTaskDone(id, done){ const t = state.tasks.find(x => x.id === id); if(!t || !!t.done === !!done) return false; toggleTaskDone(id); return true; }
 
         function toggleTaskDone(id){
             const t = state.tasks.find(t => t.id === id);
@@ -1021,6 +1038,6 @@
             switchTab, shiftWeek, openCourseModal, saveCourse, deleteCourse, setScope, toggleLiburWeek,
             openMoveModal, saveMove, undoMove, openExamModal, saveExam, deleteExam, openSettings, openSemesterModal: openSettings, setViewSem, saveSemDates, semesterPrompts,
             markHadir, openAttendanceModal, saveAttendanceReason, deleteAttendance,
-            openTaskModal, saveTask, deleteTask, toggleTaskDone
+            openTaskModal, saveTask, deleteTask, toggleTaskDone, setTaskDone, setHadir
         };
     })();

@@ -9,6 +9,8 @@ import org.json.JSONObject;
 
 public class TasksWidget extends BaseWidget {
     @Override protected int layoutId() { return R.layout.widget_list; }
+    @Override protected int bgRes() { return R.drawable.wbg_task; }
+    @Override protected String deco() { return "📝"; }
     @Override protected String route() { return "tugas"; }
 
     @Override

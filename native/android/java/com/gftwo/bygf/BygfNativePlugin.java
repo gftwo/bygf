@@ -30,6 +30,7 @@ import javax.crypto.spec.GCMParameterSpec;
 /**
  * Jembatan native BYgf:
  *  - setWidgetData: simpan ringkasan untuk widget homescreen lalu gambar ulang widget.
+ *  - takeWidgetActions / ackWidgetActions: ceklis dari widget "Hari ini" yang menunggu diterapkan ke data aplikasi.
  *  - sidik jari Brankas: kunci utama dibungkus kunci AES-GCM di Android Keystore yang WAJIB sidik jari
  *    (kunci tidak bisa dipakai tanpa sidik jari, dan gugur bila sidik jari baru didaftarkan).
  *    Yang tersimpan hanya ciphertext + IV; kunci utama tidak pernah tersimpan polos.
@@ -50,6 +51,22 @@ public class BygfNativePlugin extends Plugin {
     @PluginMethod
     public void setWidgetData(PluginCall call) {
         BygfWidgets.save(getContext(), call.getString("json"));
+        BygfWidgets.updateAll(getContext());
+        call.resolve();
+    }
+
+    /** Ceklis dari widget "Hari ini" yang menunggu diterapkan ke data aplikasi. */
+    @PluginMethod
+    public void takeWidgetActions(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("json", BygfWidgets.pendingActions(getContext()));
+        call.resolve(r);
+    }
+
+    /** Konfirmasi: aksi yang sudah diterapkan boleh dihapus dari antrean. */
+    @PluginMethod
+    public void ackWidgetActions(PluginCall call) {
+        BygfWidgets.ackActions(getContext(), call.getString("json"));
         BygfWidgets.updateAll(getContext());
         call.resolve();
     }

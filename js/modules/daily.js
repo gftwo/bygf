@@ -362,6 +362,8 @@
         show(v) { current = v; renderCurrent(); },
         afterLoad(cloud) { if (cloud && cloud.todos) importLegacy(cloud.todos); },
         importLegacy,
+        // dipakai widget "Hari ini": set selesai/belum tanpa mengubah bila sudah sama (aman diulang)
+        setDone(id, checked) { const t = byId(D().tasks, id); if (!t || !!t.done === !!checked) return false; toggle(id, !!checked); return true; },
         refresh() { if (document.getElementById('view-' + current) && document.getElementById('view-' + current).classList.contains('active')) renderCurrent(); else updateBadge(); },
         isBusy: () => !!document.querySelector('.mx-overlay #dyForm')
     });

@@ -9,6 +9,8 @@ import org.json.JSONObject;
 
 public class WearWidget extends BaseWidget {
     @Override protected int layoutId() { return R.layout.widget_list; }
+    @Override protected int bgRes() { return R.drawable.wbg_wear; }
+    @Override protected String deco() { return "👕"; }
     @Override protected String route() { return "lemari"; }
 
     private static String join(JSONArray a) {

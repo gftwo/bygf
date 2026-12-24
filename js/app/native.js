@@ -31,15 +31,27 @@ function badgeCount() {
     const t = openTasks().due.length, w = api('wardrobe') && api('wardrobe').summary ? api('wardrobe').summary().dirty.length : 0;
     return t + w;
 }
+// "Hari ini" untuk widget gabungan: tugas jatuh tempo hari ini + yang terlambat, dan kuliah hari ini (ceklis = tugas selesai / hadir)
+function todayBoard() {
+    const today = iso(), tk = [], cl = [];
+    const d = mod('daily'); ((d && d.tasks) || []).forEach(t => { if (!t.title) return; const late = !!(t.date && t.date < today && !t.done); if (t.date === today || late) tk.push({ i: t.id, s: 'd', t: t.title, h: t.time || '', late, done: !!t.done, m: '' }); });
+    try { ((window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : []).forEach(t => { const dd = ymd(t.deadline); if (!t.judul || !dd) return; const late = dd < today && !t.done; if (dd === today || late) tk.push({ i: t.id, s: 'k', t: t.judul, h: String(t.deadline).length > 10 ? String(t.deadline).slice(11, 16) : '', late, done: !!t.done, m: t.matkul || '' }); }); } catch (e) { /* abaikan */ }
+    tk.sort((a, b) => (a.done - b.done) || (b.late - a.late) || (a.h || '99').localeCompare(b.h || '99'));
+    try { ((window.KuliahPro && KuliahPro.todaySchedule) ? KuliahPro.todaySchedule() : []).forEach(c => { if (c.libur || !c.jamMulai) return; cl.push({ i: c.courseId, d: today, s: c.jamMulai, e: c.jamSelesai || '', n: c.nama, r: c.lokasi || '', st: c.status === 'hadir' ? 1 : (c.status ? 2 : 0) }); }); } catch (e) { /* abaikan */ }
+    cl.sort((a, b) => a.s.localeCompare(b.s));
+    return { tk: tk.slice(0, 8), cl: cl.slice(0, 8), tkN: tk.length, clN: cl.length };
+}
 function widgetData() {
     const S = App.State; if (!S.user || S.isAdmin) return { v: 1, at: Date.now(), none: true };
     const tk = openTasks(), b = App.UI.getBalances ? App.UI.getBalances() : { cash: 0, saldo: 0 };
     let classes = []; try { classes = (window.KuliahPro && KuliahPro.upcomingClasses) ? KuliahPro.upcomingClasses(4).map(c => ({ d: c.dateISO, s: c.jamMulai, e: c.jamSelesai || '', n: c.nama, r: c.lokasi || '' })) : []; } catch (e) { /* abaikan */ }
     const w = api('wardrobe') && api('wardrobe').summary ? api('wardrobe').summary() : { today: [], dirty: [] };
+    const subs = (b.sub ? (App.UI.SUB_WALLETS || []).map(x => ({ n: String(x.label || x.key).slice(0, 14), v: Math.round(b.sub[x.key] || 0) })).filter(x => x.v !== 0).sort((x, y) => y.v - x.v).slice(0, 8) : []);
     return {
-        v: 1, at: Date.now(), today: iso(),
+        v: 2, at: Date.now(), today: iso(),
         tasks: tk.all.slice(0, 8).map(x => ({ t: x.t, d: x.due, h: x.time })), tasksDue: tk.due.length, tasksTotal: tk.all.length,
-        balance: { total: Math.round(b.cash + b.saldo), cash: Math.round(b.cash), saldo: Math.round(b.saldo) },
+        balance: { total: Math.round(b.cash + b.saldo), cash: Math.round(b.cash), saldo: Math.round(b.saldo), subs },
+        board: todayBoard(),
         classes: classes.slice(0, 24), wear: { today: w.today.slice(0, 6), dirty: w.dirty.slice(0, 6), dirtyN: w.dirty.length }
     };
 }
@@ -49,11 +61,33 @@ App.Native = {
     _t: null,
     refresh(delay) {   // dipanggil tiap data tersimpan/berubah (ditunda agar ringan)
         if (!isNative()) return; clearTimeout(this._t);
-        this._t = setTimeout(() => { this.pushBadge(); this.pushWidget(); }, delay === undefined ? 1200 : delay);
+        this._t = setTimeout(async () => { try { await this.drainWidget(); } catch (e) { /* abaikan */ } this.pushBadge(); this.pushWidget(); }, delay === undefined ? 1200 : delay);
     },
     async pushBadge() {
         const B = P('Badge'); if (!B) return;
         try { const n = badgeCount(); if (n > 0) { const perm = await B.checkPermissions(); if (perm.display !== 'granted') await B.requestPermissions(); await B.set({ count: n }); } else await B.clear(); } catch (e) { console.warn('Badge gagal:', e); }
+    },
+    // Ceklis dari widget "Hari ini" (tugas selesai / kuliah hadir) menunggu di HP sampai aplikasi dibuka; di sini diterapkan ke data lalu dikonfirmasi ke native.
+    async drainWidget() {
+        const W = P('BygfNative'); if (!W || !W.takeWidgetActions || !App.State.user || App.State.isAdmin) return 0;
+        let list = []; try { const r = await W.takeWidgetActions(); list = JSON.parse((r && r.json) || '[]'); } catch (e) { return 0; }
+        if (!Array.isArray(list) || !list.length) return 0;
+        const d = api('daily'), acked = []; let applied = 0;
+        list.forEach(a => {
+            if (!a || !a.key) return;
+            try {
+                let ok = false;
+                if (a.k === 't' && a.s === 'd') ok = !!(d && d.setDone && d.setDone(a.i, !!a.done));
+                else if (a.k === 't' && a.s === 'k') ok = !!(window.KuliahPro && KuliahPro.setTaskDone && KuliahPro.setTaskDone(a.i, !!a.done));
+                else if (a.k === 'c') ok = !!(window.KuliahPro && KuliahPro.setHadir && KuliahPro.setHadir(a.i, a.d, !!a.done));
+                else return;   // jenis tak dikenal: biarkan (jangan dikonfirmasi)
+                if (ok) applied++;
+                acked.push({ key: a.key, done: !!a.done });   // sudah diproses (termasuk bila datanya sudah sama / sudah dihapus)
+            } catch (e) { console.warn('Aksi widget gagal:', e); }
+        });
+        if (acked.length) { try { await W.ackWidgetActions({ json: JSON.stringify(acked) }); } catch (e) { /* diulang di pembukaan berikutnya */ } }
+        if (applied) App.UI.showToast(`${applied} ceklis dari widget diterapkan`, 'success');
+        return applied;
     },
     async pushWidget() {
         const W = P('BygfNative'); if (!W || !W.setWidgetData) return;

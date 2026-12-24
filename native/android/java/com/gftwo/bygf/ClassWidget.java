@@ -15,6 +15,8 @@ import org.json.JSONObject;
 /** Jadwal kuliah: hanya yang belum selesai; bila hari ini sudah selesai, lanjut ke jadwal hari berikutnya. */
 public class ClassWidget extends BaseWidget {
     @Override protected int layoutId() { return R.layout.widget_list; }
+    @Override protected int bgRes() { return R.drawable.wbg_class; }
+    @Override protected String deco() { return "🎓"; }
     @Override protected String route() { return "kuliah"; }
 
     private static long parse(String date, String time) {
