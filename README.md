@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v13.6.0**
+**Versi saat ini: v13.7.0**
 
 ---
 
@@ -14,7 +14,7 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
 - [Roadmap v14–v16](#roadmap-v14v16)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v13.6.0](#v1360) · [v13.5.0](#v1350) · [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v13.7.0](#v1370) · [v13.6.0](#v1360) · [v13.5.0](#v1350) · [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -63,6 +63,14 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v13.7.0
+
+*Januari 2027*
+
+Kelola (`view-planning`) dipecah jadi 4 sub-tab bergaya Kuliah (`.kp-itab`): Tagihan (Tagihan & Cicilan + Tagihan Rutin), Utang, Budget, Transfer. Kontrol: `App.UI.kelolaTab(id)`; tab terakhir diingat di `localStorage` (`bygf.kelolaTab`) dan dipulihkan di `switchTab('planning')`. Lencana merah di tab Tagihan = cicilan jatuh tempo ≤ 3 hari + `AppModules.api('bills').urgent()`. `bills.js` kini menyisipkan `billsSection` tepat sesudah `paylaterSection` di mana pun parent-nya. Tidak ada perubahan struktur data.
+
+Budget "Semua Kategori": opsi `__all__` di form (`bCategory`) membatasi total semua pengeluaran (mingguan atau bulanan, transaksi `excludeFromBudget` tidak dihitung). Datanya tetap `{id, category:'__all__', amount, period}` (renderer dan peringatan Beranda memang sudah mengenalnya). Kartu `.bd-hero` selalu di atas dengan sisa/lewat dan saran aman per hari (`budgetDaysLeft`). Perhitungan periode dan terpakai dipusatkan di `App.Handlers.budgetRange/budgetSpent`. `checkBudgetCrossing()` (dipanggil dari `renderAll`) menampilkan toast saat budget mana pun naik ke ≥ 80% atau ≥ 100%, untuk semua jalur pencatatan; tidak memblokir transaksi. `health.js` tidak lagi menandai `__all__` sebagai kategori yatim.
 
 ### v13.6.0
 

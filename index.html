@@ -63,7 +63,7 @@
     <link rel="stylesheet" href="css/home-popups.css">
     <link rel="stylesheet" href="css/kuliah.css">
     <link rel="stylesheet" href="css/reminder.css">
-    <link rel="stylesheet" href="css/modules.css?v=13.6.0">
+    <link rel="stylesheet" href="css/modules.css?v=13.7.0">
     <link rel="stylesheet" href="css/bygf-themes.css">
     <link rel="stylesheet" href="css/bygf-shell.css">
     <link rel="stylesheet" href="css/bygf-modules.css">
@@ -494,7 +494,16 @@
 
         <!-- 4. TAB PLANNING (BUDGET & TARGET) -->
         <main class="app-section" id="view-planning">
-            <!-- Tagihan & Cicilan (Paylater) -->
+            <!-- Sub-tab Kelola (gaya sama dengan sub-tab Kuliah) -->
+            <div class="kp-itabs kl-tabs" id="kelolaTabs" role="tablist" aria-label="Isi Kelola">
+                <button type="button" class="kp-itab active" role="tab" aria-selected="true" data-kltab="tagihan" onclick="App.UI.kelolaTab('tagihan')">💳 Tagihan<span class="kl-badge" id="klBadgeTagihan"></span></button>
+                <button type="button" class="kp-itab" role="tab" aria-selected="false" data-kltab="utang" onclick="App.UI.kelolaTab('utang')">🤝 Utang</button>
+                <button type="button" class="kp-itab" role="tab" aria-selected="false" data-kltab="budget" onclick="App.UI.kelolaTab('budget')">💸 Budget</button>
+                <button type="button" class="kp-itab" role="tab" aria-selected="false" data-kltab="transfer" onclick="App.UI.kelolaTab('transfer')">⇄ Transfer</button>
+            </div>
+
+            <div class="kl-pane active" id="klPane-tagihan" role="tabpanel">
+<!-- Tagihan & Cicilan (Paylater) -->
             <section class="paylater-wrapper" id="paylaterSection">
                 <div class="paylater-header">
                     <h3 class="text-sm font-bold" style="color: var(--text-main); margin: 0;">💳 Tagihan & Cicilan</h3>
@@ -508,8 +517,10 @@
                     <span class="font-bold text-lg text-danger" id="paylaterTotalAmount">Rp 0</span>
                 </div>
             </section>
+            </div>
 
-            <!-- Utang Piutang Section -->
+            <div class="kl-pane" id="klPane-utang" role="tabpanel">
+<!-- Utang Piutang Section -->
             <section class="debt-wrapper" id="debtSection">
                 <div class="debt-header">
                     <div>
@@ -527,14 +538,18 @@
                     </div>
                 </div>
             </section>
+            </div>
 
-            <!-- Budget -->
+            <div class="kl-pane" id="klPane-budget" role="tabpanel">
+<!-- Budget -->
             <div class="card">
                 <div class="section-title"><span>💸 Rencana Budget</span><button class="btn btn-primary btn-sm" onclick="App.Handlers.openBudgetModal()">+ Buat Budget</button></div>
                 <div id="budgetList" class="list-group"><div class="skeleton" style="height: 100px;"></div></div>
             </div>
+            </div>
 
-            <!-- Transfer Antar Akun -->
+            <div class="kl-pane" id="klPane-transfer" role="tabpanel">
+<!-- Transfer Antar Akun -->
             <div class="card">
                 <div class="section-title"><span>⇄ Transfer Antar Akun</span><button class="btn btn-primary btn-sm" onclick="App.UI.showModal('transferModal')">+ Transfer</button></div>
 
@@ -543,6 +558,7 @@
                     <span id="transferHistoryToggleIcon" class="text-muted" style="transition: transform 0.2s;">▾</span>
                 </button>
                 <div id="transfersList" class="list-group" style="display:none; margin-top:0.75rem;"><div class="skeleton" style="height: 70px;"></div></div>
+            </div>
             </div>
 
         </main>
@@ -752,7 +768,7 @@
 
                 <div style="text-align: center; margin-top: 2rem;">
                     <button type="button" class="text-xs font-bold" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:0.5rem;" onclick="App.UI.openChangelog()">📜 Lihat Riwayat Update</button>
-                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.6.0</p>
+                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.7.0</p>
                 </div>
             </div>
 
@@ -1261,7 +1277,7 @@
     </div>
 
     <!-- Modals for Budget, Category, Paylater -->
-    <div id="budgetModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('budgetModal')"><div class="modal-content"><div class="modal-header"><h2>Atur Limit Budget</h2><button class="modal-close" onclick="App.UI.closeModal('budgetModal')">&times;</button></div><form onsubmit="App.Handlers.addBudget(event)"><div class="form-group"><label>Kategori</label><select id="bCategory" required></select></div><div class="form-group"><label>Batas (Rp)</label><input type="text" id="bAmount" required inputmode="numeric" oninput="App.Utils.formatInput(this)"></div><div class="form-group"><label>Periode</label><select id="bPeriod" required><option value="monthly">Bulanan</option><option value="weekly">Mingguan</option></select></div><div class="grid-2"><button type="button" class="btn btn-secondary" onclick="App.UI.closeModal('budgetModal')">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div></form></div></div>
+    <div id="budgetModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('budgetModal')"><div class="modal-content"><div class="modal-header"><h2>Atur Limit Budget</h2><button class="modal-close" onclick="App.UI.closeModal('budgetModal')">&times;</button></div><form onsubmit="App.Handlers.addBudget(event)"><div class="form-group"><label>Kategori</label><select id="bCategory" required onchange="App.Handlers.budgetFormHint()"></select><p class="text-xs text-muted" id="bCategoryHint" style="margin:0.35rem 0 0;"></p></div><div class="form-group"><label>Batas (Rp)</label><input type="text" id="bAmount" required inputmode="numeric" oninput="App.Utils.formatInput(this)"></div><div class="form-group"><label>Periode</label><select id="bPeriod" required><option value="monthly">Bulanan</option><option value="weekly">Mingguan</option></select></div><div class="grid-2"><button type="button" class="btn btn-secondary" onclick="App.UI.closeModal('budgetModal')">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div></form></div></div>
     <div id="transferModal" class="modal-overlay" onclick="if(event.target===this) App.UI.closeModal('transferModal')">
         <div class="modal-content" style="max-width:400px;">
             <div class="modal-header"><h2>⇄ Transfer Antar Akun</h2><button class="modal-close" onclick="App.UI.closeModal('transferModal')">&times;</button></div>

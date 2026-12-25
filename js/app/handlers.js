@@ -155,7 +155,7 @@ App.Handlers = {
     debounceSearch() { clearTimeout(App.State.searchTimer); App.State.searchTimer = setTimeout(() => App.UI.renderHistory(), 300); },
     resetFilters() { document.getElementById('filterStart').value = ''; document.getElementById('filterEnd').value = ''; document.getElementById('filterSearch').value = ''; document.getElementById('filterCategory').value = ''; document.getElementById('filterAccount').value = ''; document.getElementById('filterType').value = 'all'; App.UI.renderHistory(); },
     
-    openBudgetModal() { if (!App.State.isPremium && App.State.budgets.length >= App.Config.FreeLimits.budget) { App.UI.showModal('premiumModal'); return; } App.UI.showModal('budgetModal'); },
+    openBudgetModal() { if (!App.State.isPremium && App.State.budgets.length >= App.Config.FreeLimits.budget) { App.UI.showModal('premiumModal'); return; } this.budgetFormHint(); App.UI.showModal('budgetModal'); },
     addBudget(e) { e.preventDefault(); const category = document.getElementById('bCategory').value; const amount = App.Utils.parseCurrency(document.getElementById('bAmount').value); const period = document.getElementById('bPeriod').value; if(amount <= 0) return App.UI.showToast('Isi limit yang valid', 'error'); const existing = App.State.budgets.findIndex(b => b.category === category); if(existing > -1) App.State.budgets[existing] = { id: App.State.budgets[existing].id, category, amount, period }; else App.State.budgets.push({ id: Date.now(), category, amount, period }); App.DB.save(); App.UI.renderBudgets(); App.UI.closeModal('budgetModal'); e.target.reset(); App.UI.showToast('Budget tersimpan!', 'success'); },
     async deleteBudget(id) { const yes = await App.UI.confirm('Hapus limit budget ini?'); if(!yes) return; App.State.budgets = App.State.budgets.filter(b => b.id !== id); App.DB.save(); App.UI.renderBudgets(); },
 
@@ -529,18 +529,59 @@ App.Handlers = {
         App.DB.save();
         App.UI.showToast('Dilewati, tidak dicatat sebagai transaksi', 'info');
     },
+    // ---------- Budget: periode, terpakai, nama, peringatan ----------
+    // Budget kategori "__all__" = batas untuk TOTAL semua pengeluaran (kecuali transaksi yang dikecualikan dari budget).
+    budgetRange(b) {
+        const now = new Date(); let start, end;
+        if (b.period === 'weekly') { const day = now.getDay(); start = new Date(now); start.setDate(now.getDate() - (day === 0 ? 6 : day - 1)); start.setHours(0, 0, 0, 0); end = new Date(start); end.setDate(start.getDate() + 6); }
+        else { start = new Date(now.getFullYear(), now.getMonth(), 1); end = new Date(now.getFullYear(), now.getMonth() + 1, 0); }
+        return { start, end };
+    },
+    budgetSpent(b) {
+        const isAll = b.category === '__all__', start = this.budgetRange(b).start;
+        return App.State.transactions.filter(t => !t.excludeFromBudget && (isAll || t.kategori === b.category) && new Date(t.tanggal) >= start).reduce((s, t) => s + (t.pengeluaran || 0), 0);
+    },
+    // Sisa hari di periode budget, termasuk hari ini (minimal 1), untuk saran "aman Rp X/hari".
+    budgetDaysLeft(b) {
+        const end = this.budgetRange(b).end; end.setHours(0, 0, 0, 0);
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        return Math.max(1, Math.round((end - today) / 86400000) + 1);
+    },
+    budgetCat(b) {
+        return b.category === '__all__' ? { icon: '🌐', name: 'Semua Kategori' } : ([...App.Config.DefaultCategories, ...App.State.customCategories].find(c => c.id === b.category) || { icon: '📊', name: b.category });
+    },
+    budgetFormHint() {
+        const sel = document.getElementById('bCategory'), el = document.getElementById('bCategoryHint'); if (!sel || !el) return;
+        const parts = [];
+        if (sel.value === '__all__') parts.push('Membatasi total semua pengeluaran (kecuali transaksi yang dikecualikan dari budget).');
+        if (App.State.budgets.some(b => b.category === sel.value)) parts.push('Sudah ada, menyimpan akan memperbarui limit lama.');
+        el.textContent = parts.join(' ');
+    },
     getBudgetAlerts(threshold = 80) {
-        const now = new Date();
         return App.State.budgets.map(b => {
-            let filterDate;
-            if(b.period === 'weekly') { const day = now.getDay(); filterDate = new Date(now); filterDate.setDate(now.getDate() - (day===0?6:day-1)); filterDate.setHours(0,0,0,0); }
-            else { filterDate = new Date(now.getFullYear(), now.getMonth(), 1); }
-            const isAll = b.category === '__all__';
-            const spent = App.State.transactions.filter(t => !t.excludeFromBudget && (isAll || t.kategori === b.category) && new Date(t.tanggal) >= filterDate).reduce((s,t) => s + (t.pengeluaran||0), 0);
-            const perc = b.amount > 0 ? (spent / b.amount) * 100 : 0;
-            const catObj = isAll ? { icon: '🌐', name: 'Semua Kategori (Total Bulanan)' } : ([...App.Config.DefaultCategories, ...App.State.customCategories].find(c => c.id === b.category) || {icon:'📊', name:b.category});
+            const spent = this.budgetSpent(b), perc = b.amount > 0 ? (spent / b.amount) * 100 : 0;
+            const catObj = b.category === '__all__' ? { icon: '🌐', name: 'Semua Kategori' + (b.period === 'weekly' ? ' (Total Mingguan)' : ' (Total Bulanan)') } : this.budgetCat(b);
             return { id: b.id, catObj, spent, amount: b.amount, perc, period: b.period };
         }).filter(b => b.perc >= threshold);
+    },
+    // Peringatan saat pengeluaran baru membuat sebuah budget menyentuh 80% atau melewati 100%.
+    // Dipanggil dari renderAll, jadi berlaku untuk semua jalur pencatatan (Input, Quick Respons, tagihan rutin, suara, scan). Tidak memblokir transaksi.
+    _budLevels: null, _budUser: null,
+    checkBudgetCrossing() {
+        if (App.State.isLoading) return;
+        const user = App.State.user ? (App.State.user.uid || App.State.user.email || '') : '';
+        const prev = (this._budLevels && this._budUser === user) ? this._budLevels : null, now = {}, over = [], warn = [];
+        App.State.budgets.forEach(b => {
+            if (!(b.amount > 0)) return;
+            const key = b.id + '|' + b.period + '|' + b.category, perc = (this.budgetSpent(b) / b.amount) * 100, lvl = perc >= 100 ? 2 : perc >= 80 ? 1 : 0;
+            now[key] = lvl;
+            if (!prev || prev[key] === undefined || lvl <= prev[key]) return;   // pertama kali dilihat atau tidak naik: tanpa peringatan
+            const name = this.budgetCat(b).name;
+            if (lvl === 2) over.push(`🚫 ${name}: batas ${App.Utils.formatCurrency(b.amount)} terlewati`); else warn.push(`⚠️ ${name} sudah ${Math.round(perc)}% dari batas`);
+        });
+        this._budLevels = now; this._budUser = user;
+        const msgs = [...over, ...warn];
+        if (msgs.length) App.UI.showToast(msgs.join('<br>'), over.length ? 'error' : 'info');
     },
     checkStartupAlerts(isRefresh) {
         if (!isRefresh) {

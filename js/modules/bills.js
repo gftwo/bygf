@@ -233,12 +233,13 @@
         init() {
             const host = document.getElementById('view-planning'); if (!host || document.getElementById('billsSection')) return;
             const sec = document.createElement('section'); sec.id = 'billsSection'; sec.className = 'paylater-wrapper mx-view br-wrap';
-            const after = document.getElementById('paylaterSection'); if (after && after.parentNode === host) after.insertAdjacentElement('afterend', sec); else host.insertBefore(sec, host.firstChild);
+            const after = document.getElementById('paylaterSection'); if (after) after.insertAdjacentElement('afterend', sec); else host.insertBefore(sec, host.firstChild);   // paylaterSection kini di dalam sub-tab Tagihan
             Mx.delegate(sec, acts); render();
         },
         refresh() { render(); },
         isBusy() { return !!document.querySelector('.mx-overlay'); },
         remindables: t => remindables(t || today()),
+        urgent: t => D().items.filter(b => { const s = status(b, t || today()); return s.k === 'bad' || s.k === 'warn'; }).length,   // lencana sub-tab Kelola › Tagihan
         reminders: () => D().items.map(b => ({ id: b.id, name: b.name, icon: b.icon, remind: b.remind !== false })),   // dipakai Setelan › Notifikasi
         setRemind(id, on) { const b = byId(D().items, id); if (!b) return false; b.remind = !!on; save(); return true; },
         summary: () => ({ count: D().items.length })

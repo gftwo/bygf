@@ -901,3 +901,29 @@ button:disabled, [aria-disabled="true"], select:disabled, input:disabled { curso
 .br-chart { width: 100%; height: 150px; } .br-hrow { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--border-light); }
 @media (max-width: 380px) { .br-row { grid-template-columns: 40px minmax(0, 1fr); } .br-side { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
 .br-wrap [hidden], .mx-modal .mx-field[hidden] { display: none !important; }
+
+/* ===== v13.7.0 · Kelola: sub-tab (gaya Kuliah) + budget "Semua Kategori" ===== */
+.kl-tabs { margin: 0 0 .9rem; }
+.kl-tabs .kp-itab { position: relative; display: flex; align-items: center; justify-content: center; gap: .2rem; padding: .65rem .2rem; font-size: .76rem; white-space: nowrap; min-width: 0; }
+.kl-badge { display: none; position: absolute; top: -7px; right: -3px; background: var(--danger); color: #fff; font-size: .62rem; font-weight: 800; padding: .05rem .4rem; border-radius: 99px; line-height: 1.3; box-shadow: 0 0 0 2px var(--bg-surface, #fff); }
+.kl-badge.on { display: inline-flex; }
+.kl-pane { display: none; }
+.kl-pane.active { display: block; animation: klIn .2s ease; }
+@keyframes klIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kl-pane.active { animation: none; } }
+@media (max-width: 360px) { .kl-tabs .kp-itab { font-size: .7rem; } }
+
+.bd-note { background: var(--primary-light); border-radius: var(--radius-md); padding: .65rem .8rem; font-size: .8rem; margin-bottom: .75rem; }
+.bd-hero { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; border-radius: var(--radius-lg); padding: 1rem; margin-bottom: .85rem; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .45); }
+.bd-hero-top { display: flex; align-items: center; gap: .6rem; }
+.bd-hero-ico { font-size: 1.5rem; }
+.bd-hero-main { flex: 1; min-width: 0; }
+.bd-hero-name { font-weight: 800; font-size: .9rem; }
+.bd-hero-per { opacity: .85; font-weight: 600; font-size: .75rem; }
+.bd-hero-big { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.bd-hero-del { background: none; border: 0; cursor: pointer; color: #fff; font-size: 1rem; padding: .25rem; }
+.bd-hero-track { height: 9px; background: rgba(255, 255, 255, .28); border-radius: 99px; overflow: hidden; margin: .6rem 0 .4rem; }
+.bd-hero-fill { height: 100%; background: #fff; border-radius: 99px; transition: width .5s; }
+.bd-hero.is-danger .bd-hero-fill { background: #ffd1c7; }
+.bd-hero-row { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .78rem; opacity: .95; }
+.bd-hero-tip { margin-top: .35rem; font-weight: 600; }

@@ -24,6 +24,11 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.7.0', date: 'Januari 2027', items: [
+            'Kelola kini punya sub-tab seperti Kuliah: 💳 Tagihan (cicilan dan tagihan rutin), 🤝 Utang, 💸 Budget, dan ⇄ Transfer. Tab terakhir yang dibuka diingat, dan lencana merah di Tagihan menandai yang jatuh tempo dalam 3 hari.',
+            'Rencana Budget bisa membatasi semua pengeluaran sekaligus: pilih "🌐 Semua Kategori" lalu isi batas mingguan atau bulanan. Kartunya selalu di paling atas, lengkap dengan sisa batas dan saran aman per hari.',
+            'Muncul peringatan saat kamu mencatat pengeluaran yang membuat budget mana pun menyentuh 80% atau melewati batas. Transaksinya tetap tercatat. Peringatan "hampir habis" di Beranda ikut menghitung budget Semua Kategori.'
+        ] },
         { version: 'v13.6.0', date: 'Januari 2027', items: [
             'Lima widget baru bergambar (APK): Being together kacamata, kaset, dan langit berawan, Precious, serta Jam + Kalender hitam.',
             'Tiga widget Being together menampilkan tanggal hari ini dan angka hari ke-N tahun ini yang berganti otomatis tiap hari. Latar memakai gambar masing-masing.',

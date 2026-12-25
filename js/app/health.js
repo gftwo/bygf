@@ -66,7 +66,7 @@ App.Health = {
         // 5) data yatim
         const orphanTx = tx.filter(t => t && t.kategori && !cats.has(t.kategori));
         if (orphanTx.length) issues.push({ id: 'orcat', level: 'info', title: `${orphanTx.length} transaksi dengan kategori yang sudah tidak ada`, detail: 'Kategori kustomnya terhapus. Transaksi tetap aman; ubah kategorinya di Riwayat bila perlu.', items: [...new Set(orphanTx.map(t => t.kategori))].slice(0, 5) });
-        const orBud = (S.budgets || []).filter(x => x && x.category && !cats.has(x.category));
+        const orBud = (S.budgets || []).filter(x => x && x.category && x.category !== '__all__' && !cats.has(x.category));
         if (orBud.length) issues.push({ id: 'orbud', level: 'info', title: `${orBud.length} budget untuk kategori yang sudah tidak ada`, detail: 'Budget ini tidak akan terpakai.' });
         const orRec = (S.recurring || []).filter(r => !r || !r.template);
         if (orRec.length) issues.push({ id: 'orrec', level: 'warn', title: `${orRec.length} transaksi otomatis tanpa templat`, detail: 'Tidak akan menghasilkan transaksi. Hapus di Setelan › Transaksi Otomatis.' });

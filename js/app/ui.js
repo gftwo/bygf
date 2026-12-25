@@ -66,7 +66,7 @@ App.UI = {
         else if (status === 'error') { dot.classList.add('error'); txt.textContent = 'Offline'; } 
         else { txt.textContent = 'Menyinkronkan...'; }
     },
-    renderAll() { this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } if(document.getElementById('view-alokasi').classList.contains('active')) this.renderAllocation(); },
+    renderAll() { this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderKelolaBadge(); if (App.Handlers && App.Handlers.checkBudgetCrossing) App.Handlers.checkBudgetCrossing(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } if(document.getElementById('view-alokasi').classList.contains('active')) this.renderAllocation(); },
     renderCategoriesSelect() {
         const all = [...App.Config.DefaultCategories, ...App.State.customCategories];
         const options = all.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
@@ -74,6 +74,7 @@ App.UI = {
         ids.forEach(id => {
             const el = document.getElementById(id); if (!el) return;
             if (id === 'filterCategory') el.innerHTML = '<option value="">Semua Kategori</option>' + options;
+            else if (id === 'bCategory') el.innerHTML = '<option value="__all__">🌐 Semua Kategori (total pengeluaran)</option>' + options;
             else el.innerHTML = options;
         });
     },
@@ -369,30 +370,60 @@ App.UI = {
         list.innerHTML = html;
     },
     renderBudgets() {
-        const list = document.getElementById('budgetList'); if (App.State.isLoading) return;
-        if (!App.State.budgets.length) { list.innerHTML = `<div class="text-center" style="padding:2rem;"><p>Belum ada limit budget diatur.</p></div>`; return; }
-
-        list.innerHTML = App.State.budgets.map(b => {
-            const now = new Date(); let filterDate;
-            if(b.period === 'weekly') { const day = now.getDay(); filterDate = new Date(now); filterDate.setDate(now.getDate() - (day===0?6:day-1)); filterDate.setHours(0,0,0,0); } 
-            else { filterDate = new Date(now.getFullYear(), now.getMonth(), 1); }
-            const isAll = b.category === '__all__';
-            const spent = App.State.transactions.filter(t => !t.excludeFromBudget && (isAll || t.kategori === b.category) && new Date(t.tanggal) >= filterDate).reduce((s,t) => s + (t.pengeluaran||0), 0);
-            const perc = Math.min((spent / b.amount) * 100, 100);
-            const isDanger = perc >= 90;
-            const catObj = isAll ? { icon: '🌐', name: 'Semua Kategori' } : ([...App.Config.DefaultCategories, ...App.State.customCategories].find(c => c.id === b.category) || {icon:'📊', name:b.category});
-
+        const list = document.getElementById('budgetList'); if (App.State.isLoading || !list) return;
+        const H = App.Handlers, all = App.State.budgets.find(b => b.category === '__all__'), rest = App.State.budgets.filter(b => b.category !== '__all__');
+        const fmt = n => App.Utils.formatCurrency(n);
+        let html = '';
+        if (all) {
+            const spent = H.budgetSpent(all), left = all.amount - spent, perc = all.amount > 0 ? Math.min((spent / all.amount) * 100, 100) : 0, weekly = all.period === 'weekly';
+            const danger = perc >= 90, days = H.budgetDaysLeft(all);
+            html += `<div class="bd-hero${danger ? ' is-danger' : ''}">
+                <div class="bd-hero-top"><span class="bd-hero-ico">🌐</span><div class="bd-hero-main"><div class="bd-hero-name">Semua Kategori <span class="bd-hero-per">· ${weekly ? 'Mingguan' : 'Bulanan'}</span></div><div class="bd-hero-big">${fmt(spent)}</div></div>
+                <button type="button" class="bd-hero-del" onclick="App.Handlers.deleteBudget(${all.id})" aria-label="Hapus budget semua kategori">🗑️</button></div>
+                <div class="bd-hero-track"><div class="bd-hero-fill" style="width:${perc}%"></div></div>
+                <div class="bd-hero-row"><span>Batas ${fmt(all.amount)} · ${all.amount > 0 ? Math.round((spent / all.amount) * 100) : 0}%</span><span>${left >= 0 ? 'Sisa ' + fmt(left) : 'Lewat ' + fmt(-left)}</span></div>
+                <div class="bd-hero-row bd-hero-tip">${left > 0 ? `💡 Aman ${fmt(Math.floor(left / days))}/hari sampai akhir ${weekly ? 'minggu' : 'bulan'}` : '🚫 Batas total sudah terlewati'}</div>
+            </div>`;
+        } else {
+            html += `<div class="bd-note">🌐 Belum ada batas untuk <b>semua pengeluaran</b>. Tekan <b>+ Buat Budget</b> lalu pilih "Semua Kategori".</div>`;
+        }
+        if (!rest.length && !all) html += `<div class="text-center" style="padding:1.25rem;"><p>Belum ada limit budget diatur.</p></div>`;
+        html += rest.map(b => {
+            const spent = H.budgetSpent(b), perc = Math.min((spent / b.amount) * 100, 100), isDanger = perc >= 90;
+            const catObj = [...App.Config.DefaultCategories, ...App.State.customCategories].find(c => c.id === b.category) || { icon: '📊', name: b.category };
             return `<div class="progress-card">
                 <div class="progress-header">
                     <div style="display:flex; align-items:center; gap:0.5rem;"><span style="font-size:1.2rem;">${catObj.icon}</span>
                     <div><div class="font-bold text-sm">${catObj.name} <span class="badge ${b.period==='weekly'?'badge-active':'badge-paused'}">${b.period==='weekly'?'Mingguan':'Bulanan'}</span></div>
-                    <div class="text-xs text-muted">${App.Utils.formatCurrency(spent)} / ${App.Utils.formatCurrency(b.amount)}</div></div></div>
+                    <div class="text-xs text-muted">${fmt(spent)} / ${fmt(b.amount)}</div></div></div>
                     <button class="btn btn-icon text-danger" style="background:none;" onclick="App.Handlers.deleteBudget(${b.id})">🗑️</button>
                 </div>
                 <div class="progress-track"><div class="progress-fill" style="width:${perc}%; background:${isDanger?'var(--danger)':'var(--primary)'}"></div></div>
                 ${isDanger ? `<div class="text-xs text-danger font-semibold" style="margin-top:0.5rem;">⚠️ Limit budget hampir/sudah habis!</div>` : ''}
             </div>`;
         }).join('');
+        list.innerHTML = html;
+    },
+    // Sub-tab Kelola (Tagihan | Utang | Budget | Transfer). Tab terakhir diingat.
+    KELOLA_TABS: ['tagihan', 'utang', 'budget', 'transfer'],
+    kelolaTab(id) {
+        if (!this.KELOLA_TABS.includes(id)) id = 'tagihan';
+        this.KELOLA_TABS.forEach(k => { const p = document.getElementById('klPane-' + k); if (p) p.classList.toggle('active', k === id); });
+        document.querySelectorAll('#kelolaTabs .kp-itab').forEach(b => { const on = b.dataset.kltab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        this._kelolaTab = id;
+        try { localStorage.setItem('bygf.kelolaTab', id); } catch (e) { /* penyimpanan diblokir: tab tetap bekerja */ }
+    },
+    restoreKelolaTab() {
+        let id = this._kelolaTab; if (!id) { try { id = localStorage.getItem('bygf.kelolaTab'); } catch (e) { id = null; } }
+        this.kelolaTab(id || 'tagihan');
+    },
+    // Lencana merah di tab Tagihan: cicilan jatuh tempo ≤ 3 hari + tagihan rutin yang terlambat / ≤ 3 hari lagi
+    renderKelolaBadge() {
+        const el = document.getElementById('klBadgeTagihan'); if (!el || App.State.isLoading) return;
+        let n = 0;
+        (App.State.paylaters || []).forEach(p => { if (p.dueDay && p.amount > 0) { const du = App.Utils.daysUntil(App.Utils.nextDueDate(p.dueDay)); if (du <= 3) n++; } });
+        try { if (window.AppModules && AppModules.has('bills')) n += AppModules.api('bills').urgent() || 0; } catch (e) { /* modul tagihan belum siap */ }
+        el.textContent = n > 9 ? '9+' : String(n); el.classList.toggle('on', n > 0);
     },
     renderTransfers() {
         const list = document.getElementById('transfersList'); if (!list || App.State.isLoading) return;
@@ -668,6 +699,7 @@ App.UI = {
         for (const [g, cfg] of Object.entries(this.NavGroups)) { if (cfg.subs.some(s => s.id === id)) { this._lastSubTab[g] = id; break; } }
         if(id === 'laporan') setTimeout(() => { this.renderAnalytics(); this.renderReport(); }, 100);
         if(id === 'alokasi') setTimeout(() => this.renderAllocation(), 100);
+        if(id === 'planning') this.restoreKelolaTab();
         const fab = document.getElementById('adjustmentFAB'); if (fab) fab.style.display = (id === 'history') ? 'flex' : 'none';
         if(window.AppModules) AppModules.onShow(id);
         if (inner && id === 'ck-home' && window.AppModules && AppModules.api('lecture') && AppModules.api('lecture').openInner) AppModules.api('lecture').openInner(inner);
