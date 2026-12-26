@@ -14,7 +14,8 @@
     const HOME = 'ck-home'; // satu sub-tab "Catatan" di Kuliah; empat tampilan lama jadi sub-tab di dalamnya
     const root = id => document.getElementById(SUBS.some(s => s[0] === id) ? 'ckPane-' + id : 'view-' + id);
     const arr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
-    const ui = { courseId: '', date: today(), type: 'note', archive: { q: '', course: '', from: '', to: '', tag: '' }, sumScope: 'all', sumTypes: new Set(Object.keys(TYPES)) };
+    const SEM_LS = 'bygf.lectureSem';
+    const ui = { sem: null, courseId: '', date: today(), type: 'note', archive: { q: '', course: '', from: '', to: '', tag: '' }, sumScope: 'all', sumTypes: new Set(Object.keys(TYPES)) };
 
     // ----- data -----
     const parseTags = s => [...new Set(String(s || '').split(/[,\s]+/).map(x => x.replace(/^#/, '').trim().toLowerCase()).filter(Boolean))].slice(0, 10);
@@ -37,9 +38,21 @@
     }
     // ----- daftar mata kuliah = tab Kuliah -----
     const colorFor = name => { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
-    const kp = () => (window.KuliahPro && KuliahPro.getCourses) ? KuliahPro.getCourses() : [];
-    const courses = () => kp().map(c => ({ id: c.id, name: c.name, color: colorFor(c.name) }));
-    const course = id => courses().find(c => c.id === id) || { name: '(mata kuliah tidak ada di Kuliah)', color: '#999', id: '' };
+    const kp = () => (window.KuliahPro && KuliahPro.getCourses) ? KuliahPro.getCourses(true) : [];
+    const allCourses = () => kp().map(c => ({ id: c.id, name: c.name, sem: c.sem, color: colorFor(c.name) }));
+    // Semester yang dilihat: 0 = semua semester; default = semester berjalan di tab Kuliah. Pilihan terakhir diingat.
+    const semCount = () => (window.KuliahPro && KuliahPro.getSemCount) ? KuliahPro.getSemCount() : 8;
+    function semNow() {
+        if (ui.sem === null) { let v = null; try { v = localStorage.getItem(SEM_LS); } catch (e) { } const n = parseInt(v, 10); ui.sem = (n >= 0 && n <= semCount()) ? n : ((window.KuliahPro && KuliahPro.getCurrentSem) ? KuliahPro.getCurrentSem() : 0); }
+        return ui.sem;
+    }
+    const courses = () => { const s = semNow(); return allCourses().filter(c => !s || c.sem === s); };
+    const course = id => allCourses().find(c => c.id === id) || { name: '(mata kuliah tidak ada di Kuliah)', color: '#999', id: '' };
+    // Catatan yang tampil = catatan milik matkul semester terpilih (semua semester: seluruh catatan, termasuk yatim)
+    const scoped = () => { const s = semNow(), d = D(); if (!s) return d.notes; const ids = new Set(courses().map(c => c.id)); return d.notes.filter(n => ids.has(n.courseId)); };
+    function semBar() { const s = semNow(), n = semCount(), cur = (window.KuliahPro && KuliahPro.getCurrentSem) ? KuliahPro.getCurrentSem() : 0;
+        return `<div class="mx-tools" style="margin-bottom:.6rem"><label class="mx-muted mx-xs" for="ckSem">🎓 Semester</label><select id="ckSem" class="mx-input" aria-label="Semester catatan"><option value="0" ${s === 0 ? 'selected' : ''}>Semua semester</option>${Array.from({ length: n }, (_, i) => i + 1).map(i => `<option value="${i}" ${s === i ? 'selected' : ''}>Semester ${i}${i === cur ? ' (berjalan)' : ''}</option>`).join('')}</select></div>`; }
+    function setSem(v) { ui.sem = Math.max(0, Math.min(semCount(), parseInt(v, 10) || 0)); try { localStorage.setItem(SEM_LS, String(ui.sem)); } catch (e) { } ui.courseId = ''; ui.archive.course = ''; ui.sumScope = 'all'; const b = document.getElementById('ckSemBar'); if (b) b.innerHTML = semBar(); rerender(); }
     // Migrasi satu kali: matkul lama Catatan Kuliah digabung ke Kuliah berdasarkan nama (yang belum ada ditambahkan), catatan dipetakan ulang.
     function migrateCourses() {
         const d = D(); if (!d || !d.courses.length || !window.KuliahPro || !KuliahPro.ensureCourse) return false;
@@ -48,10 +61,10 @@
         d.summaries.forEach(x => { if (map[x.courseId]) x.courseId = map[x.courseId]; });
         d.courses = []; save(); return true;
     }
-    const countFor = id => D().notes.filter(n => n.courseId === id).length;
+    const countFor = id => scoped().filter(n => n.courseId === id).length;
     const go = v => { if (SUBS.some(s => s[0] === v)) openInner(v); else App.UI.switchTab(v, document.getElementById('subtab-' + v)); };
     const courseOptions = (sel, withAll) => (withAll ? `<option value="">Semua mata kuliah</option>` : '') + courses().map(c => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-    const needCourse = () => Mx.empty('🎓', 'Belum ada mata kuliah', 'Tambahkan mata kuliah dulu di tab Kuliah (Jadwal).') + `<div class="mx-center"><button type="button" class="mx-btn mx-btn-primary" data-act="goto" data-v="kuliah">Buka tab Kuliah</button></div>`;
+    const needCourse = () => Mx.empty('🎓', 'Belum ada mata kuliah', 'Tambahkan mata kuliah di tab Kuliah (Jadwal) untuk semester yang dipilih.') + `<div class="mx-center"><button type="button" class="mx-btn mx-btn-primary" data-act="goto" data-v="kuliah">Buka tab Kuliah</button></div>`;
 
     // ----- komponen -----
     function entry(n, showCourse) {
@@ -73,11 +86,11 @@
 
     // ----- tampilan -----
     function renderDashboard() {
-        const el = root('ck-dashboard'); if (!el) return; const d = D();
-        const recent = [...d.notes].sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 5);
-        const tasks = d.notes.filter(n => n.type === 'todo' && !n.done).sort((a, b) => (a.due || a.date).localeCompare(b.due || b.date)).slice(0, 5);
+        const el = root('ck-dashboard'); if (!el) return; const sn = scoped();
+        const recent = [...sn].sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 5);
+        const tasks = sn.filter(n => n.type === 'todo' && !n.done).sort((a, b) => (a.due || a.date).localeCompare(b.due || b.date)).slice(0, 5);
         el.innerHTML = `<div class="mx-head"><div><h2 class="mx-h2">📓 Catatan Kuliah</h2></div><button type="button" class="mx-btn mx-btn-primary" data-act="goto" data-v="ck-catat">✍️ Mulai mencatat</button></div>
-        <div class="mx-stats"><div class="mx-stat"><span>Catatan</span><b>${d.notes.length}</b><small>seluruh mata kuliah</small></div><div class="mx-stat"><span>Mata kuliah</span><b>${courses().length}</b><small>di tab Kuliah</small></div><div class="mx-stat"><span>Tugas</span><b>${d.notes.filter(n => n.type === 'todo' && !n.done).length}</b><small>belum selesai</small></div></div>
+        <div class="mx-stats"><div class="mx-stat"><span>Catatan</span><b>${sn.length}</b><small>${semNow() ? 'semester ' + semNow() : 'seluruh semester'}</small></div><div class="mx-stat"><span>Mata kuliah</span><b>${courses().length}</b><small>di tab Kuliah</small></div><div class="mx-stat"><span>Tugas</span><b>${sn.filter(n => n.type === 'todo' && !n.done).length}</b><small>belum selesai</small></div></div>
         <div class="mx-card"><h3 class="mx-h3">Akses cepat mata kuliah</h3>${courses().length ? `<div class="mx-chips">${courses().map(c => `<button type="button" class="mx-chip" data-act="quick" data-id="${esc(c.id)}"><i class="mx-dot" style="background:${esc(c.color)}"></i> ${esc(c.name)} <span class="mx-count">${countFor(c.id)}</span></button>`).join('')}</div>` : needCourse()}</div>
         <div class="mx-grid2"><div class="mx-card"><h3 class="mx-h3">Catatan terbaru</h3>${recent.length ? recent.map(n => entry(n, true)).join('') : Mx.empty('📝', 'Belum ada catatan')}</div>
         <div class="mx-card"><h3 class="mx-h3">Tugas terdekat</h3>${tasks.length ? tasks.map(n => entry(n, true)).join('') : Mx.empty('✅', 'Tidak ada tugas', 'Catatan berjenis Tugas akan muncul di sini.')}</div></div>`;
@@ -99,7 +112,7 @@
         ${list.length ? groupList(list) : Mx.empty('📝', 'Belum ada catatan di tanggal ini', 'Tulis poin pertamamu di atas 👆')}`;
     }
     function buildSummary(scope, types) {
-        const cs = courses().filter(c => scope === 'all' || c.id === scope), ns = D().notes.filter(n => (scope === 'all' || n.courseId === scope) && types.has(n.type));
+        const cs = courses().filter(c => scope === 'all' || c.id === scope), ns = scoped().filter(n => (scope === 'all' || n.courseId === scope) && types.has(n.type));
         let txt = `# Rangkuman ${scope === 'all' ? 'Semua Mata Kuliah' : course(scope).name}\n`;
         cs.forEach(c => {
             const cn = ns.filter(n => n.courseId === c.id); if (!cn.length) return; txt += `\n## ${c.name}\n`;
@@ -119,10 +132,10 @@
     }
     function archiveList() {
         const f = ui.archive, q = f.q.toLowerCase();
-        return D().notes.filter(n => (!f.course || n.courseId === f.course) && (!f.from || n.date >= f.from) && (!f.to || n.date <= f.to) && (!f.tag || n.tags.includes(f.tag)) && (!q || `${n.title} ${n.body} ${n.tags.join(' ')}`.toLowerCase().includes(q))).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+        return scoped().filter(n => (!f.course || n.courseId === f.course) && (!f.from || n.date >= f.from) && (!f.to || n.date <= f.to) && (!f.tag || n.tags.includes(f.tag)) && (!q || `${n.title} ${n.body} ${n.tags.join(' ')}`.toLowerCase().includes(q))).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     }
     function renderArsip() {
-        const el = root('ck-arsip'); if (!el) return; const f = ui.archive, list = archiveList(), tags = [...new Set(D().notes.flatMap(n => n.tags))].sort();
+        const el = root('ck-arsip'); if (!el) return; const f = ui.archive, list = archiveList(), tags = [...new Set(scoped().flatMap(n => n.tags))].sort();
         const body = list.length ? groupList(list) : Mx.empty('🗂️', 'Tidak ada catatan yang cocok');
         const shell = el.querySelector('#ckArcList');
         if (shell) { shell.innerHTML = `<p class="mx-muted mx-xs">${list.length} catatan ditemukan.</p>` + body; return; }
@@ -136,7 +149,7 @@
     let current = 'ck-dashboard';
     const rerender = () => { const f = RENDER[current]; if (f) f(); };
     function shell() { // kerangka sub-tab dalam; tiap tampilan punya wadah sendiri supaya ketikan tidak hilang saat berpindah
-        return `<div class="card" style="padding:0.6rem;"><div class="kp-itabs ck-tabs" role="tablist">${SUBS.map(([k, l]) => `<button type="button" class="kp-itab${k === current ? ' active' : ''}" role="tab" aria-selected="${k === current}" data-act="sub" data-v="${k}">${l}</button>`).join('')}</div></div>${SUBS.map(([k]) => `<div id="ckPane-${k}" ${k === current ? '' : 'hidden'}></div>`).join('')}`;
+        return `<div class="card" style="padding:0.6rem;"><div id="ckSemBar">${semBar()}</div><div class="kp-itabs ck-tabs" role="tablist">${SUBS.map(([k, l]) => `<button type="button" class="kp-itab${k === current ? ' active' : ''}" role="tab" aria-selected="${k === current}" data-act="sub" data-v="${k}">${l}</button>`).join('')}</div></div>${SUBS.map(([k]) => `<div id="ckPane-${k}" ${k === current ? '' : 'hidden'}></div>`).join('')}`;
     }
     function openInner(v) {
         if (!RENDER[v]) v = 'ck-dashboard'; current = v;
@@ -221,6 +234,7 @@
                 input: e => { const id = e.target.id;
                     if (id === 'ckArcQ') { ui.archive.q = e.target.value; renderArsip(); } },
                 change: e => { const id = e.target.id;
+                    if (id === 'ckSem') { setSem(e.target.value); return; }
                     if (id === 'ckCourse') { ui.courseId = e.target.value; renderCatat(); } if (id === 'ckDate') { ui.date = e.target.value || today(); renderCatat(); }
                     if (id === 'ckArcCourse') { ui.archive.course = e.target.value; renderArsip(); } if (id === 'ckArcTag') { ui.archive.tag = e.target.value; renderArsip(); }
                     if (id === 'ckArcFrom') { ui.archive.from = e.target.value; renderArsip(); } if (id === 'ckArcTo') { ui.archive.to = e.target.value; renderArsip(); }
@@ -231,7 +245,7 @@
         afterLoad() { migrateCourses(); },
         migrateCourses,
         openInner,
-        show() { migrateCourses(); openInner(current); },
+        show() { migrateCourses(); const b = document.getElementById('ckSemBar'); if (b) b.innerHTML = semBar(); openInner(current); },
         refresh() { const r = document.getElementById('view-' + HOME); if (r && r.classList.contains('active') && !(document.activeElement && r.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) rerender(); },
         isBusy: () => !!document.querySelector('.mx-overlay')
     });

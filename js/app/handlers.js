@@ -159,51 +159,6 @@ App.Handlers = {
     addBudget(e) { e.preventDefault(); const category = document.getElementById('bCategory').value; const amount = App.Utils.parseCurrency(document.getElementById('bAmount').value); const period = document.getElementById('bPeriod').value; if(amount <= 0) return App.UI.showToast('Isi limit yang valid', 'error'); const existing = App.State.budgets.findIndex(b => b.category === category); if(existing > -1) App.State.budgets[existing] = { id: App.State.budgets[existing].id, category, amount, period }; else App.State.budgets.push({ id: Date.now(), category, amount, period }); App.DB.save(); App.UI.renderBudgets(); App.UI.closeModal('budgetModal'); e.target.reset(); App.UI.showToast('Budget tersimpan!', 'success'); },
     async deleteBudget(id) { const yes = await App.UI.confirm('Hapus limit budget ini?'); if(!yes) return; App.State.budgets = App.State.budgets.filter(b => b.id !== id); App.DB.save(); App.UI.renderBudgets(); },
 
-    // ---------------------------------------------------------------------
-    // ALOKASI BUDGET (Pokok / Kuliah & Transport / Fleksibel & Hiburan)
-    // ---------------------------------------------------------------------
-    allocBucketDefs: [
-        { key: 'pokok', icon: '🍚', label: 'Kebutuhan Pokok' },
-        { key: 'kuliah', icon: '🎓', label: 'Kuliah & Transport' },
-        { key: 'fleksibel', icon: '🎉', label: 'Fleksibel & Hiburan' }
-    ],
-    getAllocationStatus(monthOffset = 0) {
-        const alloc = App.State.budgetAllocation; const map = App.State.categoryBucketMap;
-        const now = new Date(); now.setMonth(now.getMonth() + monthOffset);
-        const ym = now.toISOString().slice(0, 7);
-        const totals = { pokok: 0, kuliah: 0, fleksibel: 0 };
-        App.State.transactions.forEach(t => {
-            if (t.excludeFromBudget || !t.pengeluaran || !t.tanggal || t.tanggal.slice(0, 7) !== ym) return;
-            const bucket = map[t.kategori] || 'fleksibel';
-            if (totals.hasOwnProperty(bucket)) totals[bucket] += t.pengeluaran;
-        });
-        return this.allocBucketDefs.map(d => {
-            const allocated = alloc.total * ((alloc.splits[d.key] || 0) / 100);
-            const spent = totals[d.key];
-            const perc = allocated > 0 ? (spent / allocated) * 100 : 0;
-            return { ...d, allocated, spent, remaining: allocated - spent, perc };
-        });
-    },
-    saveAllocationSettings() {
-        const total = App.Utils.parseCurrency(document.getElementById('allocTotal').value);
-        if (!total || total <= 0) return App.UI.showToast('Isi total budget yang valid', 'error');
-        let splits = { pokok: 50, kuliah: 20, fleksibel: 30 };
-        if (document.getElementById('allocCustomPct').checked) {
-            const p = parseInt(document.getElementById('allocPctPokok').value) || 0;
-            const k = parseInt(document.getElementById('allocPctKuliah').value) || 0;
-            const f = parseInt(document.getElementById('allocPctFleksibel').value) || 0;
-            if (p + k + f !== 100) return App.UI.showToast('Total persentase harus 100%', 'error');
-            splits = { pokok: p, kuliah: k, fleksibel: f };
-        }
-        App.State.budgetAllocation = { total, splits };
-        App.DB.save(); App.UI.renderAllocation();
-        document.getElementById('allocSettingsPanel').style.display = 'none';
-        App.UI.showToast('Pengaturan alokasi disimpan!', 'success');
-    },
-    setCategoryBucket(catId, bucket) {
-        App.State.categoryBucketMap[catId] = bucket;
-        App.DB.save(); App.UI.renderAllocation();
-    },
     toggleExcludeBudget(id) {
         const t = App.State.transactions.find(x => x.id === id); if(!t) return;
         t.excludeFromBudget = !t.excludeFromBudget;
@@ -591,8 +546,7 @@ App.Handlers = {
         }
         const budgetAlerts = this.getBudgetAlerts(80);
         const pendingRecurring = this.getPendingRecurring();
-        const allocAlerts = this.getAllocationStatus().filter(s => s.perc >= 80);
-        if(!budgetAlerts.length && !pendingRecurring.length && !allocAlerts.length) {
+        if(!budgetAlerts.length && !pendingRecurring.length) {
             if(isRefresh) {
                 App.UI.closeModal('financeAlertPopup');
                 App.UI.showToast('Semua sudah beres ✅', 'success');
@@ -624,23 +578,8 @@ App.Handlers = {
             });
         }
 
-        if(allocAlerts.length){
-            html += `<div class="fap-section-title" style="margin-top:${pendingRecurring.length?'1.25rem':'0'};">🎯 Alokasi Hampir/Sudah Habis</div>`;
-            allocAlerts.forEach(a => {
-                const over = a.remaining < 0;
-                html += `<div class="fap-item">
-                    <div style="flex:1; min-width:0;">
-                        <div class="font-bold text-sm">${a.icon} ${a.label}</div>
-                        <div class="text-xs text-muted" style="margin-top:0.15rem;">${fmt(a.spent)} / ${fmt(a.allocated)}</div>
-                        <div class="progress-track" style="margin-top:0.4rem;"><div class="progress-fill" style="width:${Math.min(a.perc,100)}%; background:var(--danger);"></div></div>
-                        <div class="text-xs text-danger font-semibold" style="margin-top:0.35rem;">${over ? `⚠️ Sudah lebih ${fmt(-a.remaining)}!` : `Tinggal ${(100-a.perc).toFixed(0)}% lagi`}</div>
-                    </div>
-                </div>`;
-            });
-        }
-
         if(budgetAlerts.length){
-            html += `<div class="fap-section-title" style="margin-top:${(pendingRecurring.length||allocAlerts.length)?'1.25rem':'0'};">⚠️ Budget Hampir/Sudah Habis</div>`;
+            html += `<div class="fap-section-title" style="margin-top:${pendingRecurring.length?'1.25rem':'0'};">⚠️ Budget Hampir/Sudah Habis</div>`;
             budgetAlerts.forEach(b => {
                 const over = b.spent > b.amount;
                 html += `<div class="fap-item">

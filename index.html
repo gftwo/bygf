@@ -63,7 +63,7 @@
     <link rel="stylesheet" href="css/home-popups.css">
     <link rel="stylesheet" href="css/kuliah.css">
     <link rel="stylesheet" href="css/reminder.css">
-    <link rel="stylesheet" href="css/modules.css?v=13.7.0">
+    <link rel="stylesheet" href="css/modules.css?v=13.8.0">
     <link rel="stylesheet" href="css/bygf-themes.css">
     <link rel="stylesheet" href="css/bygf-shell.css">
     <link rel="stylesheet" href="css/bygf-modules.css">
@@ -418,23 +418,6 @@
             </div>
         </main>
 
-        <!-- Floating button Riwayat Penyesuaian Saldo (cuma muncul di tab Riwayat) -->
-        <button type="button" id="adjustmentFAB" onclick="App.UI.openAdjustmentPanel()" style="display:none;">
-            🔄<span class="tp-nav-badge" id="adjustmentFABBadge"></span>
-        </button>
-
-        <!-- Panel Riwayat Penyesuaian Saldo -->
-        <div id="adjustmentPanelOverlay" onclick="if(event.target===this) App.UI.closeAdjustmentPanel()">
-            <div id="adjustmentPanel">
-                <div class="modal-header" style="margin-bottom:0.5rem;">
-                    <h2 style="font-size:1.05rem;">🔄 Riwayat Penyesuaian Saldo</h2>
-                    <button class="modal-close" onclick="App.UI.closeAdjustmentPanel()">&times;</button>
-                </div>
-                <p class="text-xs text-muted" style="margin-bottom:0.9rem;">Hasil dari fitur Sinkronkan Saldo, dipisah biar riwayat transaksi biasa tetap bersih.</p>
-                <div id="adjustmentHistoryList" class="list-group"></div>
-            </div>
-        </div>
-
         <!-- 3. TAB ANALYTICS -->
         <!-- 3. TAB LAPORAN -->
         <main class="app-section" id="view-laporan">
@@ -497,7 +480,6 @@
             <!-- Sub-tab Kelola (gaya sama dengan sub-tab Kuliah) -->
             <div class="kp-itabs kl-tabs" id="kelolaTabs" role="tablist" aria-label="Isi Kelola">
                 <button type="button" class="kp-itab active" role="tab" aria-selected="true" data-kltab="tagihan" onclick="App.UI.kelolaTab('tagihan')">💳 Tagihan<span class="kl-badge" id="klBadgeTagihan"></span></button>
-                <button type="button" class="kp-itab" role="tab" aria-selected="false" data-kltab="utang" onclick="App.UI.kelolaTab('utang')">🤝 Utang</button>
                 <button type="button" class="kp-itab" role="tab" aria-selected="false" data-kltab="budget" onclick="App.UI.kelolaTab('budget')">💸 Budget</button>
                 <button type="button" class="kp-itab" role="tab" aria-selected="false" data-kltab="transfer" onclick="App.UI.kelolaTab('transfer')">⇄ Transfer</button>
             </div>
@@ -517,10 +499,7 @@
                     <span class="font-bold text-lg text-danger" id="paylaterTotalAmount">Rp 0</span>
                 </div>
             </section>
-            </div>
-
-            <div class="kl-pane" id="klPane-utang" role="tabpanel">
-<!-- Utang Piutang Section -->
+            <!-- Utang Piutang Section -->
             <section class="debt-wrapper" id="debtSection">
                 <div class="debt-header">
                     <div>
@@ -559,65 +538,13 @@
                 </button>
                 <div id="transfersList" class="list-group" style="display:none; margin-top:0.75rem;"><div class="skeleton" style="height: 70px;"></div></div>
             </div>
+            <div class="card" id="adjustmentSection">
+                <div class="section-title"><span>🔄 Riwayat Penyesuaian Saldo</span><span class="badge badge-paused" id="adjustmentCount">0</span></div>
+                <p class="text-xs text-muted" style="margin-bottom:0.9rem;">Hasil dari fitur Sinkronkan Saldo, dipisah biar riwayat transaksi biasa tetap bersih.</p>
+                <div id="adjustmentHistoryList" class="list-group"></div>
+            </div>
             </div>
 
-        </main>
-
-        <!-- 4B. TAB ALOKASI -->
-        <main class="app-section" id="view-alokasi">
-            <div class="card">
-                <div class="section-title"><span>🎯 Alokasi Budget Bulanan</span><button class="btn btn-outline btn-sm" onclick="App.UI.toggleAllocSettings()">⚙️ Atur</button></div>
-
-                <div id="allocSettingsPanel" style="display:none; margin-bottom:1.25rem; padding-bottom:1.25rem; border-bottom:1px dashed var(--border-medium);">
-                    <div class="form-group">
-                        <label>Total Budget Bulanan (Rp)</label>
-                        <input type="text" id="allocTotal" inputmode="numeric" oninput="App.Utils.formatInput(this)">
-                    </div>
-                    <label class="switch-wrapper" style="margin-bottom:0.9rem;">
-                        <div><span class="font-bold text-sm">Custom Persentase</span><p class="text-xs text-muted" style="margin:0.1rem 0 0;">Default 50/20/30, bisa diubah di sini</p></div>
-                        <input type="checkbox" id="allocCustomPct" onchange="document.getElementById('allocPctFields').style.display = this.checked ? 'block' : 'none';">
-                        <div class="switch"></div>
-                    </label>
-                    <div id="allocPctFields" style="display:none;">
-                        <div class="grid-2">
-                            <div class="form-group"><label>🍚 Pokok (%)</label><input type="number" id="allocPctPokok" min="0" max="100" oninput="App.UI.updateAllocPctHint()"></div>
-                            <div class="form-group"><label>🎓 Kuliah (%)</label><input type="number" id="allocPctKuliah" min="0" max="100" oninput="App.UI.updateAllocPctHint()"></div>
-                        </div>
-                        <div class="form-group"><label>🎉 Fleksibel (%)</label><input type="number" id="allocPctFleksibel" min="0" max="100" oninput="App.UI.updateAllocPctHint()"></div>
-                        <p class="text-xs" id="allocPctTotalHint"></p>
-                    </div>
-                    <button type="button" class="btn btn-primary" style="width:100%;" onclick="App.Handlers.saveAllocationSettings()">💾 Simpan Pengaturan</button>
-                </div>
-
-                <div id="allocSummaryHeader" style="background:var(--bg-body); border-radius:var(--radius-lg); padding:1.1rem; margin-bottom:1rem; text-align:center;"></div>
-                <div style="position:relative; height:160px; margin-bottom:1.25rem;"><canvas id="chartAllocDonut"></canvas></div>
-                <div id="allocProgressCards" style="display:flex; flex-direction:column; gap:0.85rem;"></div>
-                <div id="allocDailyTips" style="margin-top:1rem;"></div>
-            </div>
-
-            <div class="card" id="allocInsightCard" style="display:none; background: var(--primary-light); border: 1px solid var(--primary);"></div>
-
-            <div class="card">
-                <button type="button" onclick="App.UI.toggleAllocCategoryMap()" style="width:100%; background:none; border:none; padding:0; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
-                    <span class="font-bold text-sm">🗂️ Pemetaan Kategori</span>
-                    <span id="allocCategoryMapToggleIcon" class="text-muted" style="transition: transform 0.2s;">▾</span>
-                </button>
-                <div id="allocCategoryMapList" style="display:none; margin-top:0.9rem;"></div>
-            </div>
-
-            <div class="card">
-                <h2 class="section-title">📊 Rencana vs Realisasi (6 Bulan)</h2>
-                <div style="position: relative; height: 250px; width: 100%;"><canvas id="chartAllocTrend"></canvas></div>
-            </div>
-
-            <div class="card">
-                <button type="button" onclick="App.UI.toggleAllocMonthlyReport()" style="width:100%; background:none; border:none; padding:0; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
-                    <span class="font-bold text-sm">📋 Laporan Akhir Bulan</span>
-                    <span id="allocMonthlyReportToggleIcon" class="text-muted" style="transition: transform 0.2s;">▾</span>
-                </button>
-                <p class="text-xs text-muted" style="margin-top:0.5rem;">Rekap tiap pos per bulan: alokasi, terpakai, dan sisanya.</p>
-                <div id="allocMonthlyReportList" style="display:none; margin-top:0.9rem;"></div>
-            </div>
         </main>
 
         <!-- 5. TAB SETTINGS -->
@@ -768,7 +695,7 @@
 
                 <div style="text-align: center; margin-top: 2rem;">
                     <button type="button" class="text-xs font-bold" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:0.5rem;" onclick="App.UI.openChangelog()">📜 Lihat Riwayat Update</button>
-                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.7.0</p>
+                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.8.0</p>
                 </div>
             </div>
 

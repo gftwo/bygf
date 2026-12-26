@@ -66,7 +66,7 @@ App.UI = {
         else if (status === 'error') { dot.classList.add('error'); txt.textContent = 'Offline'; } 
         else { txt.textContent = 'Menyinkronkan...'; }
     },
-    renderAll() { this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderKelolaBadge(); if (App.Handlers && App.Handlers.checkBudgetCrossing) App.Handlers.checkBudgetCrossing(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } if(document.getElementById('view-alokasi').classList.contains('active')) this.renderAllocation(); },
+    renderAll() { this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderKelolaBadge(); if (App.Handlers && App.Handlers.checkBudgetCrossing) App.Handlers.checkBudgetCrossing(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } },
     renderCategoriesSelect() {
         const all = [...App.Config.DefaultCategories, ...App.State.customCategories];
         const options = all.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
@@ -404,8 +404,8 @@ App.UI = {
         }).join('');
         list.innerHTML = html;
     },
-    // Sub-tab Kelola (Tagihan | Utang | Budget | Transfer). Tab terakhir diingat.
-    KELOLA_TABS: ['tagihan', 'utang', 'budget', 'transfer'],
+    // Sub-tab Kelola (Tagihan [cicilan, rutin, utang] | Budget | Transfer [+ riwayat penyesuaian saldo]). Tab terakhir diingat; nilai lama ('utang') jatuh ke Tagihan.
+    KELOLA_TABS: ['tagihan', 'budget', 'transfer'],
     kelolaTab(id) {
         if (!this.KELOLA_TABS.includes(id)) id = 'tagihan';
         this.KELOLA_TABS.forEach(k => { const p = document.getElementById('klPane-' + k); if (p) p.classList.toggle('active', k === id); });
@@ -698,9 +698,7 @@ App.UI = {
         }
         for (const [g, cfg] of Object.entries(this.NavGroups)) { if (cfg.subs.some(s => s.id === id)) { this._lastSubTab[g] = id; break; } }
         if(id === 'laporan') setTimeout(() => { this.renderAnalytics(); this.renderReport(); }, 100);
-        if(id === 'alokasi') setTimeout(() => this.renderAllocation(), 100);
         if(id === 'planning') this.restoreKelolaTab();
-        const fab = document.getElementById('adjustmentFAB'); if (fab) fab.style.display = (id === 'history') ? 'flex' : 'none';
         if(window.AppModules) AppModules.onShow(id);
         if (inner && id === 'ck-home' && window.AppModules && AppModules.api('lecture') && AppModules.api('lecture').openInner) AppModules.api('lecture').openInner(inner);
     },
@@ -710,7 +708,6 @@ App.UI = {
             { id: 'input', icon: '✍️', label: 'Input' },
             { id: 'history', icon: '🕰️', label: 'Riwayat' },
             { id: 'planning', icon: '🗂️', label: 'Kelola' },
-            { id: 'alokasi', icon: '🎯', label: 'Alokasi' },
             { id: 'tb-tabungan', icon: '🐷', label: 'Tabungan' }
         ]},
         kuliah: { subs: [{ id: 'kuliah', icon: '🎓', label: 'Kuliah' }, { id: 'ck-home', icon: '📓', label: 'Catatan' }] },
@@ -780,13 +777,10 @@ App.UI = {
         el.style.display = show ? 'block' : 'none';
         if (icon) icon.style.transform = show ? 'rotate(180deg)' : 'rotate(0deg)';
     },
-    openAdjustmentPanel() { document.getElementById('adjustmentPanelOverlay').classList.add('show'); },
-    closeAdjustmentPanel() { document.getElementById('adjustmentPanelOverlay').classList.remove('show'); },
     renderAdjustmentHistory() {
         const list = document.getElementById('adjustmentHistoryList'); if (!list || App.State.isLoading) return;
         const adj = App.State.transactions.filter(t => t.isAdjustment).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
-        const badge = document.getElementById('adjustmentFABBadge');
-        if (badge) { if (adj.length) { badge.textContent = adj.length > 9 ? '9+' : adj.length; badge.classList.add('show'); } else { badge.classList.remove('show'); } }
+        const count = document.getElementById('adjustmentCount'); if (count) count.textContent = adj.length;
         if (!adj.length) { list.innerHTML = `<div class="text-center" style="padding:1.5rem 1rem;"><p class="text-sm text-muted">Belum ada riwayat penyesuaian.</p></div>`; return; }
         list.innerHTML = adj.map(t => {
             const isPlus = t.pemasukan > 0;
@@ -802,186 +796,12 @@ App.UI = {
                 <div class="item-right" style="gap:0.6rem;">
                     <span class="text-sm font-semibold ${isPlus ? 'text-success' : 'text-danger'}">${isPlus ? '+' : '-'}${App.Utils.formatCurrency(amt)}</span>
                     <div class="adj-item-actions">
-                        <button onclick="App.UI.closeAdjustmentPanel(); App.Handlers.openEdit(${t.id});" title="Edit">✏️</button>
+                        <button onclick="App.Handlers.openEdit(${t.id});" title="Edit">✏️</button>
                         <button onclick="App.Handlers.deleteAdjustment(${t.id})" title="Hapus">🗑️</button>
                     </div>
                 </div>
             </div>`;
         }).join('');
-    },
-    toggleAllocSettings() {
-        const el = document.getElementById('allocSettingsPanel'); if (!el) return;
-        const show = el.style.display === 'none' || !el.style.display;
-        if (show) {
-            const alloc = App.State.budgetAllocation;
-            document.getElementById('allocTotal').value = alloc.total.toLocaleString('id-ID');
-            const isDefault = alloc.splits.pokok === 50 && alloc.splits.kuliah === 20 && alloc.splits.fleksibel === 30;
-            document.getElementById('allocCustomPct').checked = !isDefault;
-            document.getElementById('allocPctFields').style.display = isDefault ? 'none' : 'block';
-            document.getElementById('allocPctPokok').value = alloc.splits.pokok;
-            document.getElementById('allocPctKuliah').value = alloc.splits.kuliah;
-            document.getElementById('allocPctFleksibel').value = alloc.splits.fleksibel;
-            this.updateAllocPctHint();
-        }
-        el.style.display = show ? 'block' : 'none';
-    },
-    updateAllocPctHint() {
-        const p = parseInt(document.getElementById('allocPctPokok').value) || 0;
-        const k = parseInt(document.getElementById('allocPctKuliah').value) || 0;
-        const f = parseInt(document.getElementById('allocPctFleksibel').value) || 0;
-        const total = p + k + f;
-        const hint = document.getElementById('allocPctTotalHint');
-        hint.textContent = `Total: ${total}% ${total === 100 ? '✅' : '(harus pas 100%)'}`;
-        hint.className = 'text-xs ' + (total === 100 ? 'text-success' : 'text-danger');
-    },
-    toggleAllocCategoryMap() {
-        const el = document.getElementById('allocCategoryMapList'); const icon = document.getElementById('allocCategoryMapToggleIcon');
-        if (!el) return;
-        const show = el.style.display === 'none' || !el.style.display;
-        if (show) {
-            const all = [...App.Config.DefaultCategories, ...App.State.customCategories];
-            el.innerHTML = all.map(c => {
-                const current = App.State.categoryBucketMap[c.id] || 'fleksibel';
-                const opts = App.Handlers.allocBucketDefs.map(d => `<option value="${d.key}" ${current === d.key ? 'selected' : ''}>${d.icon} ${d.label}</option>`).join('') + `<option value="none" ${current === 'none' ? 'selected' : ''}>🚫 Di Luar Budget</option>`;
-                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.55rem 0; border-bottom:1px solid var(--border-light);">
-                    <span class="text-sm font-semibold">${c.icon} ${c.name}</span>
-                    <select style="width:auto; padding:0.4rem 0.6rem; font-size:0.78rem;" onchange="App.Handlers.setCategoryBucket('${c.id}', this.value)">${opts}</select>
-                </div>`;
-            }).join('');
-        }
-        el.style.display = show ? 'block' : 'none';
-        if (icon) icon.style.transform = show ? 'rotate(180deg)' : 'rotate(0deg)';
-    },
-    renderAllocation() {
-        if (App.State.isLoading) return;
-        const status = App.Handlers.getAllocationStatus();
-        const box = document.getElementById('allocProgressCards'); if (!box) return;
-
-        // Ringkasan total gabungan
-        const totalAlloc = status.reduce((s,x) => s + x.allocated, 0);
-        const totalSpent = status.reduce((s,x) => s + x.spent, 0);
-        const totalPerc = totalAlloc > 0 ? (totalSpent / totalAlloc) * 100 : 0;
-        const now = new Date();
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        const daysLeft = Math.max(lastDay - now.getDate() + 1, 1);
-        const totalRemaining = totalAlloc - totalSpent;
-        const dailyAllowance = totalRemaining > 0 ? totalRemaining / daysLeft : 0;
-        const summaryColor = totalPerc >= 100 ? 'var(--danger)' : totalPerc >= 80 ? 'var(--warning)' : 'var(--success)';
-
-        const summaryBox = document.getElementById('allocSummaryHeader');
-        if (summaryBox) {
-            summaryBox.innerHTML = `
-                <div class="text-xs text-muted font-semibold" style="text-transform:uppercase; letter-spacing:0.03em;">Total Bulan Ini</div>
-                <div class="font-bold" style="font-size:1.65rem; margin:0.25rem 0; color:${summaryColor};">${App.Utils.formatCurrency(totalSpent)}</div>
-                <div class="text-xs text-muted">dari ${App.Utils.formatCurrency(totalAlloc)} (${totalPerc.toFixed(0)}%)</div>
-                <div class="progress-track" style="margin:0.75rem 0 0.6rem;"><div class="progress-fill" style="width:${Math.min(totalPerc,100)}%; background:${summaryColor};"></div></div>
-                <div class="text-xs font-semibold" style="color:${summaryColor};">${totalRemaining >= 0 ? `💡 Aman ${dailyAllowance > 0 ? App.Utils.formatCurrency(dailyAllowance) + '/hari' : ''} sampai akhir bulan (${daysLeft} hari lagi)` : `⚠️ Sudah lebih ${App.Utils.formatCurrency(-totalRemaining)} dari total budget`}</div>
-            `;
-        }
-
-        // Donut chart pembagian pos
-        const ctxDonut = document.getElementById('chartAllocDonut');
-        if (ctxDonut && typeof Chart !== 'undefined') {
-            if (App.State.charts.allocDonut) App.State.charts.allocDonut.destroy();
-            App.State.charts.allocDonut = new Chart(ctxDonut, {
-                type: 'doughnut',
-                data: { labels: status.map(s => s.label), datasets: [{ data: status.map(s => s.allocated), backgroundColor: ['#6366f1', '#f59e0b', '#10b981'], borderWidth: 3, borderColor: getComputedStyle(document.body).getPropertyValue('--bg-surface') }] },
-                options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } } } }
-            });
-        }
-
-        box.innerHTML = status.map(s => {
-            const percClamped = Math.min(s.perc, 100);
-            const barColor = s.perc >= 100 ? 'var(--danger)' : s.perc >= 80 ? 'var(--warning)' : 'var(--success)';
-            return `<div class="progress-card">
-                <div class="progress-header">
-                    <div><div class="font-bold text-sm">${s.icon} ${s.label}</div>
-                    <div class="text-xs text-muted">${App.Utils.formatCurrency(s.spent)} / ${App.Utils.formatCurrency(s.allocated)}</div></div>
-                    <span class="font-bold text-sm" style="color:${barColor};">${s.perc.toFixed(0)}%</span>
-                </div>
-                <div class="progress-track"><div class="progress-fill" style="width:${percClamped}%; background:${barColor};"></div></div>
-                <div class="text-xs ${s.remaining < 0 ? 'text-danger' : 'text-muted'} font-semibold" style="margin-top:0.5rem;">${s.remaining < 0 ? `⚠️ Sudah lebih ${App.Utils.formatCurrency(-s.remaining)}` : `Sisa ${App.Utils.formatCurrency(s.remaining)}`}</div>
-            </div>`;
-        }).join('');
-
-        // Saran budget harian per pos
-        const dailyBox = document.getElementById('allocDailyTips');
-        if (dailyBox) {
-            dailyBox.innerHTML = `<div class="fap-section-title">📅 Jatah Harian Sisa Bulan Ini (${daysLeft} hari lagi)</div>` + status.map(s => {
-                const daily = s.remaining > 0 ? s.remaining / daysLeft : 0;
-                return `<div class="subwallet-item"><span class="subwallet-label">${s.icon} ${s.label}</span><span class="subwallet-value">${daily > 0 ? App.Utils.formatCurrency(daily) + '/hari' : 'Rp 0/hari'}</span></div>`;
-            }).join('');
-        }
-
-        // Rekomendasi otomatis
-        const insightBox = document.getElementById('allocInsightCard');
-        const over = status.filter(s => s.remaining < 0);
-        const under = status.filter(s => s.perc < 50);
-        if (insightBox) {
-            if (over.length && under.length) {
-                insightBox.style.display = 'block';
-                insightBox.innerHTML = `<p class="text-sm"><b>💡 Saran:</b> ${over[0].label} udah lebih ${App.Utils.formatCurrency(-over[0].remaining)}, tapi ${under[0].label} masih longgar (baru ${under[0].perc.toFixed(0)}%). Coba geser dikit alokasinya bulan depan.</p>`;
-            } else if (over.length) {
-                insightBox.style.display = 'block';
-                insightBox.innerHTML = `<p class="text-sm"><b>⚠️ Perhatian:</b> ${over.map(o=>o.label).join(', ')} udah kebablasan bulan ini.</p>`;
-            } else {
-                insightBox.style.display = 'none';
-            }
-        }
-        this.renderAllocTrendChart();
-    },
-    renderAllocTrendChart() {
-        const ctx = document.getElementById('chartAllocTrend'); if (!ctx || typeof Chart === 'undefined') return;
-        const labels = [], planned = [], actual = [];
-        for (let i = 5; i >= 0; i--) {
-            const d = new Date(); d.setMonth(d.getMonth() - i);
-            labels.push(d.toLocaleDateString('id-ID', { month: 'short' }));
-            const status = App.Handlers.getAllocationStatus(-i);
-            planned.push(App.State.budgetAllocation.total);
-            actual.push(status.reduce((s, x) => s + x.spent, 0));
-        }
-        if (App.State.charts.allocTrend) App.State.charts.allocTrend.destroy();
-        App.State.charts.allocTrend = new Chart(ctx, {
-            type: 'bar',
-            data: { labels, datasets: [
-                { label: 'Rencana', data: planned, backgroundColor: 'rgba(99,102,241,0.25)', borderRadius: 6 },
-                { label: 'Realisasi', data: actual, backgroundColor: 'rgba(239,68,68,0.7)', borderRadius: 6 }
-            ]},
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { callback: v => App.Utils.formatCurrency(v) } } } }
-        });
-    },
-    toggleAllocMonthlyReport() {
-        const el = document.getElementById('allocMonthlyReportList'); const icon = document.getElementById('allocMonthlyReportToggleIcon');
-        if (!el) return;
-        const show = el.style.display === 'none' || !el.style.display;
-        if (show) this.renderAllocMonthlyReport();
-        el.style.display = show ? 'block' : 'none';
-        if (icon) icon.style.transform = show ? 'rotate(180deg)' : 'rotate(0deg)';
-    },
-    renderAllocMonthlyReport() {
-        const box = document.getElementById('allocMonthlyReportList'); if (!box) return;
-        const now = new Date();
-        let html = '';
-        for (let i = 0; i <= 5; i++) {
-            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            const monthLabel = d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-            const status = App.Handlers.getAllocationStatus(-i);
-            const totalAlloc = status.reduce((s,x) => s + x.allocated, 0);
-            const totalSpent = status.reduce((s,x) => s + x.spent, 0);
-            const sisa = totalAlloc - totalSpent;
-            const isCurrent = i === 0;
-            html += `<div class="progress-card" style="margin-bottom:0.75rem;">
-                <div class="progress-header">
-                    <div><div class="font-bold text-sm">${monthLabel} ${isCurrent ? '<span class="badge badge-active">Berjalan</span>' : ''}</div>
-                    <div class="text-xs text-muted">Terpakai ${App.Utils.formatCurrency(totalSpent)} dari ${App.Utils.formatCurrency(totalAlloc)}</div></div>
-                </div>
-                <div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border-light);">
-                    ${status.map(s => `<div class="subwallet-item"><span class="subwallet-label">${s.icon} ${s.label}</span><span class="subwallet-value ${s.remaining<0?'text-danger':'text-success'}">${s.remaining<0?'Lebih '+App.Utils.formatCurrency(-s.remaining):'Sisa '+App.Utils.formatCurrency(s.remaining)}</span></div>`).join('')}
-                </div>
-                <div class="text-sm font-bold" style="margin-top:0.6rem; text-align:right; color:${sisa<0?'var(--danger)':'var(--success)'};">${sisa<0?`⚠️ Total lebih ${App.Utils.formatCurrency(-sisa)}`:`✅ Total sisa ${App.Utils.formatCurrency(sisa)}`}</div>
-            </div>`;
-        }
-        box.innerHTML = html;
     },
     refreshStartupAlertPopup() {
         const wasOpen = document.getElementById('financeAlertPopup').classList.contains('show');

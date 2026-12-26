@@ -24,6 +24,11 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.8.0', date: 'Januari 2027', items: [
+            'Kelola dirapikan: Utang pindah ke sub-tab Tagihan, dan Riwayat Penyesuaian Saldo pindah ke sub-tab Transfer (tombol melayang di Riwayat dihapus).',
+            'Tab Alokasi dihapus. Datanya tidak ikut dihapus, jadi cadangan lama tetap aman.',
+            'Catatan Kuliah kini punya pemilih semester: daftar mata kuliah, catatan, rangkuman, dan arsip mengikuti semester yang dipilih. Pilih "Semua semester" untuk melihat semuanya.'
+        ] },
         { version: 'v13.7.0', date: 'Januari 2027', items: [
             'Kelola kini punya sub-tab seperti Kuliah: 💳 Tagihan (cicilan dan tagihan rutin), 🤝 Utang, 💸 Budget, dan ⇄ Transfer. Tab terakhir yang dibuka diingat, dan lencana merah di Tagihan menandai yang jatuh tempo dalam 3 hari.',
             'Rencana Budget bisa membatasi semua pengeluaran sekaligus: pilih "🌐 Semua Kategori" lalu isi batas mingguan atau bulanan. Kartunya selalu di paling atas, lengkap dengan sisa batas dan saran aman per hari.',

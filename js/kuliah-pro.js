@@ -974,10 +974,11 @@
         else init();
 
         // ---- API untuk modul Catatan Kuliah (daftar matkul tunggal) ----
-        function getCourses(){
+        // includeFuture = true: ikutkan katalog semester mendatang (untuk pemilih semester di Catatan Kuliah). `sem` = semester matkul.
+        function getCourses(includeFuture){
             const seen = new Set(), out = [];
             const cur = defaultSem();
-            state.courses.forEach(c => { if(c.catalog && c.hari < 0 && c.sem > cur) return; /* katalog semester mendatang belum dimunculkan di daftar Catatan */ const k = String(c.nama||'').trim().toLowerCase(); if(!k || seen.has(k)) return; seen.add(k); out.push({ id: c.id, name: String(c.nama).trim() }); });
+            state.courses.forEach(c => { if(!includeFuture && c.catalog && c.hari < 0 && c.sem > cur) return; /* katalog semester mendatang belum dimunculkan di daftar Catatan */ const k = String(c.nama||'').trim().toLowerCase(); if(!k || seen.has(k)) return; seen.add(k); out.push({ id: c.id, name: String(c.nama).trim(), sem: c.sem }); });
             return out;
         }
         function ensureCourse(name){ // cari berdasarkan nama; buat bila belum ada (tanpa jadwal). Hanya menyimpan lokal — sinkron akun mengikuti simpanan berikutnya.
@@ -1034,7 +1035,7 @@
             return out;
         }
         window.KuliahPro = {
-            getCourses, ensureCourse, todaySchedule, classCount, getTasks, attendanceStats, upcomingClasses, getAttendance: () => state.attendance,
+            getCourses, getCurrentSem: defaultSem, getSemCount: () => SEM_COUNT, ensureCourse, todaySchedule, classCount, getTasks, attendanceStats, upcomingClasses, getAttendance: () => state.attendance,
             switchTab, shiftWeek, openCourseModal, saveCourse, deleteCourse, setScope, toggleLiburWeek,
             openMoveModal, saveMove, undoMove, openExamModal, saveExam, deleteExam, openSettings, openSemesterModal: openSettings, setViewSem, saveSemDates, semesterPrompts,
             markHadir, openAttendanceModal, saveAttendanceReason, deleteAttendance,

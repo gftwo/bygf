@@ -16,7 +16,6 @@
 :root[data-theme-preset="bybi"] .bn-sheet { display: none !important; }
 :root[data-theme-preset="bybi"] .app-container { padding: 1.25rem clamp(1rem, 4vw, 3rem) calc(112px + env(safe-area-inset-bottom)); }
 :root[data-theme-preset="bybi"] .app-container > * { max-width: 1040px; }
-:root[data-theme-preset="bybi"] #adjustmentFAB { bottom: calc(100px + env(safe-area-inset-bottom)); }
 
 .app-container > .bb-root, .app-container > .bb-menu, .app-container > .gn-fab { max-width: none !important; margin: 0 !important; }
 .bb-root { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 900; width: 64px; height: 64px; --bb-eye: hsl(var(--hue-primary) 100% 72%); }
@@ -154,7 +153,6 @@
         border: 1px solid rgba(200, 212, 255, .3); background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .06)), rgba(18, 28, 100, .62); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); box-shadow: 0 14px 30px -10px rgba(3, 6, 40, .85), inset 0 1px 0 rgba(255, 255, 255, .2); }
     :root[data-theme-preset="malam"] .gn-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
     :root[data-theme-preset="malam"] .gn-fab:active { transform: scale(.96); }
-    :root[data-theme-preset="malam"] #adjustmentFAB { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
     :root[data-theme-preset="malam"] .sn-panel, :root[data-theme-preset="malam"] .gn-sub, :root[data-theme-preset="malam"] .gn-chev, :root[data-theme-preset="malam"] .sn-scrim { transition: none; }
