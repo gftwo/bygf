@@ -180,6 +180,7 @@
         };
 
         const showFn = () => {
+            if (window.App && App.UI && App.UI.isTabHidden && App.UI.isTabHidden('daily-home')) return false; // tab Tugas disembunyikan
             try { const np = JSON.parse(localStorage.getItem('bygf.notifyPrefs') || 'null'); if (np && np.popupTugas && np.popupTugas.mode === 'off') return false; } catch(e){}   // dimatikan di Setelan → Notifikasi
             const hasAgenda = renderPopup();
             if(!hasAgenda) return false;

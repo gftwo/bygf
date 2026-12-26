@@ -24,6 +24,10 @@ App.Config = {
     ],
     AccountIcons: { cash: '💵', saldo: '🪪' },
     Changelog: [
+        { version: 'v13.9.0', date: 'Januari 2027', items: [
+            'Setting punya "🙈 Tampilan Tab": sembunyikan tab atau sub-tab yang sedang tidak kamu pakai, nyalakan lagi kapan saja. Pilihannya ikut akun dan sinkron di semua perangkat.',
+            'Tab yang disembunyikan hilang dari menu, Beranda, dan pencarian, dan pengingatnya (notifikasi dan popup) ikut mati. Datanya tetap aman.'
+        ] },
         { version: 'v13.8.0', date: 'Januari 2027', items: [
             'Kelola dirapikan: Utang pindah ke sub-tab Tagihan, dan Riwayat Penyesuaian Saldo pindah ke sub-tab Transfer (tombol melayang di Riwayat dihapus).',
             'Tab Alokasi dihapus. Datanya tidak ikut dihapus, jadi cadangan lama tetap aman.',

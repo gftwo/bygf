@@ -64,7 +64,7 @@ function mergePrefs(raw) {
    Satu "urusan" (ent) hanya menyimpan notifikasi terbarunya (mis. tugas: "Besok" diganti "1 jam lagi" lalu "Sekarang"). */
 function build(data, prefsIn, now) {
     const P = mergePrefs(prefsIn), out = [], due = [], seen = new Set(), arr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
-    const todayISO = iso(now), endISO = addDays(todayISO, HORIZON_DAYS), on = g => P[g].mode !== 'off';
+    const todayISO = iso(now), endISO = addDays(todayISO, HORIZON_DAYS), hid = new Set(arr(data.hiddenGroups)), on = g => P[g].mode !== 'off' && !hid.has(g); // hid = pengingat milik tab yang disembunyikan
     const push = (grp, key, title, body, when, route, ent) => {
         if (!(when instanceof Date) || isNaN(when) || !on(grp) || seen.has(key)) return;
         if (when <= now) { if (now - when <= DUE_WINDOW_MS) { seen.add(key); due.push({ id: hash(key), ent: ent || key, at: when }); } return; }
@@ -245,6 +245,7 @@ App.Notify = {
             packing: pkA && pkA.pending ? { pending: (t, n) => pkA.pending(t, n) } : null,
             routine: rtA && rtA.remindables ? { items: t => rtA.remindables(t) } : null,
             savings: svA && svA.remindables ? { items: t => svA.remindables(t) } : null,
+            hiddenGroups: (App.UI && App.UI.hiddenNotifGroups) ? App.UI.hiddenNotifGroups() : [],
             paylaters: st.paylaters, recurring: st.recurring, transactions: st.transactions, tasks: (d && d.tasks) || [],
             kuliahTasks: (window.KuliahPro && KuliahPro.getTasks) ? KuliahPro.getTasks() : [],
             classes: (window.KuliahPro && KuliahPro.upcomingClasses) ? KuliahPro.upcomingClasses(HORIZON_DAYS) : [],

@@ -4,7 +4,7 @@ Website pribadi untuk mencatat keuangan, kuliah, tugas, makanan, jurnal, dan kes
 Dihosting di **GitHub Pages** (juga bisa Netlify), data tersimpan di **Firebase Realtime Database** per akun,
 dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat GitHub Actions.
 
-**Versi saat ini: v13.8.0**
+**Versi saat ini: v13.9.0**
 
 ---
 
@@ -14,7 +14,7 @@ dan tersedia sebagai **aplikasi Android (APK)** yang dibangun otomatis lewat Git
 - [Aplikasi Android (APK)](#aplikasi-android-apk)
 - [Roadmap v14–v16](#roadmap-v14v16)
 - [Riwayat Perubahan](#riwayat-perubahan)
-  - [v13.8.0](#v1380) · [v13.7.0](#v1370) · [v13.6.0](#v1360) · [v13.5.0](#v1350) · [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
+  - [v13.9.0](#v1390) · [v13.8.0](#v1380) · [v13.7.0](#v1370) · [v13.6.0](#v1360) · [v13.5.0](#v1350) · [v13.4.0](#v1340) · [v13.3.0](#v1330) · [v13.2.1](#v1321) · [v13.2.0](#v1320) · [v13.1.0](#v1310) · [v13.0.0](#v1300) · [v12.10.0](#v12100) · [v12.9.0](#v1290) · [v12.8.1](#v1281) · [v12.8.0](#v1280) · [v12.7.0](#v1270) · [v12.6.0](#v1260) · [v12.5.0](#v1250) · [v12.4.0](#v1240) · [v12.3.0](#v1230) · [v12.2.0](#v1220) · [v12.1.0](#v1210) · [v12.0.0](#v1200) · [v11.4.2](#v1142) · [v11.4.1](#v1141) · [v11.4.0](#v1140) · [v11.2.0](#v1120) · [v11.1.0](#v1110) · [v11.0.0](#v1100) · [v9.13.0](#v9130) · [v9.12.0](#v9120) · [v9.11.0](#v9110) · [v9.10.3](#v9103) · [v9.10.2](#v9102) · [v9.10.1](#v9101) · [v9.10](#v910) · [v9.9.1](#v991) · [v9.9](#v99) · [v9.8](#v98) · [v9.7](#v97) · [v9.6](#v96) · [v9.5](#v95) · [v9.4](#v94) · [v9.3](#v93) · [v9.2](#v92) · [v9.1](#v91) · [v9.0](#v90)
 - [Catatan Keamanan](#catatan-keamanan)
 - [Catatan Pengembangan](#catatan-pengembangan)
 
@@ -63,6 +63,12 @@ workflow agar APK memuat versi terbaru. Notifikasi sistem hanya berjalan di APK.
 ---
 
 ## Riwayat Perubahan
+
+### v13.9.0
+
+*Januari 2027*
+
+Setting › 🙈 Tampilan Tab: tab utama (Keuangan, Kuliah, Tugas, Makan, Lemari, Sholat, Notes, Laporan) dan sub-tab-nya bisa disembunyikan sementara lalu dinyalakan lagi. Disimpan di `settings.hiddenTabs` (array id grup/sub-tab), jadi ikut akun dan sinkron semua perangkat. Beranda, Setting, dan Brankas tidak bisa disembunyikan; tiap grup wajib menyisakan satu sub-tab. Implementasi: `App.UI.isTabHidden/hiddenList/setTabVisible/applyHiddenTabs/renderTabVisibility`; `NavGroups[g].subs` diubah jadi getter yang sudah disaring (`_allSubs()` = daftar penuh) sehingga navigasi samping, bawah, kaca, dan Bybi otomatis ikut; tombol grup disembunyikan lewat `<style id="tabHideStyle">`. Tab yang disembunyikan juga: hilang dari kartu/tombol cepat Beranda dan pencarian, tidak bisa dibuka lewat `switchMainGroup` (pulang ke Beranda), dan pengingatnya mati (`App.UI.TAB_NOTIFS` → `data.hiddenGroups` di `App.Notify.build`, plus popup tugas dan popup peringatan keuangan awal). Data tidak disentuh sama sekali. Widget Android tidak ikut disembunyikan.
 
 ### v13.8.0
 

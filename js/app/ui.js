@@ -66,7 +66,7 @@ App.UI = {
         else if (status === 'error') { dot.classList.add('error'); txt.textContent = 'Offline'; } 
         else { txt.textContent = 'Menyinkronkan...'; }
     },
-    renderAll() { this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderKelolaBadge(); if (App.Handlers && App.Handlers.checkBudgetCrossing) App.Handlers.checkBudgetCrossing(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } },
+    renderAll() { this.applyHiddenTabs(); this.renderBalances(); this.renderPaylaters(); if (window.AppModules && AppModules.has('bills')) AppModules.api('bills').refresh(); this.renderDebts(); this.renderHistory(); this.renderAdjustmentHistory(); this.renderBudgets(); this.renderTransfers(); this.renderKelolaBadge(); if (App.Handlers && App.Handlers.checkBudgetCrossing) App.Handlers.checkBudgetCrossing(); this.renderSettings(); App.QuickTemplate.render(); if(document.getElementById('view-laporan').classList.contains('active')) { this.renderAnalytics(); this.renderReport(); } },
     renderCategoriesSelect() {
         const all = [...App.Config.DefaultCategories, ...App.State.customCategories];
         const options = all.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
@@ -720,10 +720,77 @@ App.UI = {
         laporan: { subs: [{ id: 'laporan', icon: '📄', label: 'Laporan' }, { id: 'wr-wrapped', icon: '🎁', label: 'Wrapped' }] },
         settings: { subs: [{ id: 'settings', icon: '⚙️', label: 'Setelan' }] }
     },
+    // ---------------------------------------------------------------------
+    // SEMBUNYIKAN TAB (v13.9.0) — settings.hiddenTabs = [id grup atau id sub-tab]; ikut akun (tersimpan di settings Firebase).
+    // Tab yang disembunyikan hilang dari semua navigasi, Beranda, pencarian, dan pengingatnya mati; DATA tidak disentuh.
+    // Beranda, Setting, dan Brankas tidak bisa disembunyikan (Setting = jalan pulang untuk mengaktifkan lagi).
+    // ---------------------------------------------------------------------
+    HIDEABLE_GROUPS: { keuangan: ['💰', 'Keuangan'], kuliah: ['🎓', 'Kuliah'], daily: ['✅', 'Tugas'], makan: ['🍽️', 'Makan'], lemari: ['👗', 'Lemari'], sholat: ['🕌', 'Sholat'], notes: ['📔', 'Notes'], laporan: ['📄', 'Laporan'] },
+    // pengingat (App.Notify grup) yang ikut mati bila tab disembunyikan
+    TAB_NOTIFS: { keuangan: ['finance', 'bills', 'routine', 'savings', 'recurring'], input: ['finance'], planning: ['bills', 'routine', 'recurring'], 'tb-tabungan': ['savings'],
+        kuliah: ['kuliah', 'absen', 'kuliahTugas'], daily: ['tugas', 'events'], 'daily-home': ['tugas'], 'ev-hari': ['events'],
+        lemari: ['outfit', 'outfitPlan', 'packing'], 'lm-hari': ['outfit', 'outfitPlan'], 'lm-bawaan': ['packing'], sholat: ['sholat'], laporan: ['weekly'] },
+    _tabSig: null,
+    hiddenList() { const h = App.State && App.State.settings && App.State.settings.hiddenTabs; return Array.isArray(h) ? h.filter(x => typeof x === 'string') : []; },
+    _groupOfSub(id) { this.initTabVisibility(); for (const g of Object.keys(this.NavGroups)) { if (g !== 'home' && this.NavGroups[g]._allSubs().some(s => s.id === id)) return g; } return null; },
+    isTabHidden(id) {
+        if (!id) return false; const h = this.hiddenList();
+        if (this.HIDEABLE_GROUPS[id]) return h.includes(id);
+        if (h.includes(id)) return true;
+        const g = this._groupOfSub(id); return !!(g && this.HIDEABLE_GROUPS[g] && h.includes(g));
+    },
+    hiddenNotifGroups() { const out = new Set(); this.hiddenList().forEach(id => (this.TAB_NOTIFS[id] || []).forEach(x => out.add(x))); return [...out]; },
+    initTabVisibility() { // NavGroups[g].subs menjadi daftar yang sudah disaring, sehingga semua navigasi (samping, bawah, kaca, Bybi) otomatis ikut
+        if (this._tabVisInit) return; this._tabVisInit = true; const U = this;
+        Object.keys(this.NavGroups).forEach(g => {
+            const cfg = this.NavGroups[g], d = Object.getOwnPropertyDescriptor(cfg, 'subs'), raw = () => d.get ? d.get.call(cfg) : d.value;
+            Object.defineProperty(cfg, '_allSubs', { value: raw, enumerable: false });
+            Object.defineProperty(cfg, 'subs', { enumerable: true, configurable: true, get() { const all = raw(); if (g === 'home' || g === 'settings' || g === 'vault') return all; const vis = all.filter(s => !U.isTabHidden(s.id)); return vis.length ? vis : [all[0]]; } });
+        });
+    },
+    applyHiddenTabs(force) {
+        this.initTabVisibility();
+        const h = this.hiddenList(), sig = h.slice().sort().join('|');
+        if (!force && sig === this._tabSig) return; this._tabSig = sig;
+        let st = document.getElementById('tabHideStyle'); if (!st) { st = document.createElement('style'); st.id = 'tabHideStyle'; document.head.appendChild(st); }
+        st.textContent = Object.keys(this.HIDEABLE_GROUPS).filter(g => h.includes(g)).map(g => `#navGroup${g.charAt(0).toUpperCase() + g.slice(1)}, .sn-rail-btn[data-group="${g}"], .bn-item[data-g="${g}"], .bn-cell[data-g="${g}"], .hm-quick [data-go="${g}"] { display: none !important; }`).join('\n');
+        document.documentElement.setAttribute('data-hidden-tabs', sig);
+        // layar yang sedang dibuka ikut disembunyikan → pulang ke Beranda; kalau cuma sub-tab, pindah ke sub-tab yang masih tampil
+        const g = this._activeGroup;
+        if (g && this.HIDEABLE_GROUPS[g]) { if (h.includes(g)) this.switchMainGroup('home'); else if (this._lastSubTab[g] && this.isTabHidden(this._lastSubTab[g]) && document.getElementById('view-' + this._lastSubTab[g]) && document.getElementById('view-' + this._lastSubTab[g]).classList.contains('active')) { this._lastSubTab[g] = null; this.switchMainGroup(g); } }
+        if (g && this._activeGroup === g && !h.includes(g)) { // sub-tab bertambah/berkurang: segarkan strip dan tandai yang aktif
+            this.renderSubStrip(g); const cur = this._lastSubTab[g], b = cur && document.getElementById('subtab-' + cur); if (b) b.classList.add('active');
+        }
+        this.renderTabVisibility();
+        if (window.AppModules && AppModules.has('home') && AppModules.api('home') && AppModules.api('home').refresh) AppModules.api('home').refresh();
+        else { const hm = document.getElementById('view-home-today'); if (hm && hm.classList.contains('active') && window.AppModules) { try { AppModules.onShow('home-today'); } catch (e) { /* abaikan */ } } }
+    },
+    setTabVisible(id, visible) {
+        const isGroup = !!this.HIDEABLE_GROUPS[id], g = isGroup ? id : this._groupOfSub(id);
+        if (!g || !this.HIDEABLE_GROUPS[g]) return;
+        const set = new Set(this.hiddenList());
+        if (!visible && !isGroup) { const left = this.NavGroups[g]._allSubs().filter(s => s.id !== id && !set.has(s.id)); if (!left.length) { this.showToast('Minimal satu sub-tab harus tetap tampil. Sembunyikan seluruh tab-nya saja.', 'info'); this.renderTabVisibility(); return; } }
+        if (visible) set.delete(id); else set.add(id);
+        App.State.settings.hiddenTabs = [...set];
+        App.DB.save(); this.applyHiddenTabs(true);
+        const label = isGroup ? this.HIDEABLE_GROUPS[id][1] : ((this.NavGroups[g]._allSubs().find(s => s.id === id) || {}).label || id);
+        this.showToast(visible ? `${label} ditampilkan lagi` : `${label} disembunyikan (data tetap aman)`, 'success');
+    },
+    renderTabVisibility() {
+        const box = document.getElementById('tabVisibilityList'); if (!box) return;
+        const h = new Set(this.hiddenList()), cnt = document.getElementById('tabVisibilityCount'); if (cnt) cnt.textContent = h.size ? h.size + ' disembunyikan' : 'semua tampil';
+        const sw = (id, label, on, disabled, note) => `<label class="switch-wrapper tv-row${disabled ? ' tv-off' : ''}"><div><span class="font-semibold">${label}</span>${note ? `<small class="text-muted tv-note">${note}</small>` : ''}</div><input type="checkbox" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="App.UI.setTabVisible('${id}', this.checked)"><div class="switch"></div></label>`;
+        box.innerHTML = Object.entries(this.HIDEABLE_GROUPS).map(([g, [ico, label]]) => {
+            const gOn = !h.has(g), subs = this.NavGroups[g]._allSubs(), multi = subs.length > 1;
+            const visCount = subs.filter(s => !h.has(s.id)).length;
+            return `<div class="tv-group">${sw(g, `${ico} ${label}`, gOn, false, gOn ? '' : 'disembunyikan, pengingatnya juga mati')}${multi ? `<div class="tv-subs">${subs.map(s => sw(s.id, `${s.icon} ${s.label}`, !h.has(s.id), !gOn || (visCount === 1 && !h.has(s.id)), '')).join('')}</div>` : ''}</div>`;
+        }).join('');
+    },
     _activeGroup: 'home',
     _lastSubTab: {},
     switchMainGroup(group) {
         if (!this.NavGroups[group]) group = 'keuangan';
+        if (this.HIDEABLE_GROUPS[group] && this.isTabHidden(group)) group = 'home'; // tab disembunyikan (v13.9.0)
         if (App.State.isAdmin) group = 'vault'; else if (group === 'vault') group = 'home'; // admin hanya Brankas; Brankas khusus admin
         this._activeGroup = group;
         const groupId = 'navGroup' + group.charAt(0).toUpperCase() + group.slice(1);
@@ -732,18 +799,22 @@ App.UI = {
 
         if (!this.NavGroups[group]) group = 'keuangan'; // grup lama (mis. 'tugas') sudah digabung ke Task
         const cfg = this.NavGroups[group];
-        const strip = document.getElementById('subTabStrip');
+        this.renderSubStrip(group);
+        let targetSub = this._lastSubTab[group] || cfg.subs[0].id, inner = null;
+        if (this.isTabHidden(this.SubAlias[targetSub] || targetSub) || this.isTabHidden(targetSub)) targetSub = cfg.subs[0].id; // sub-tab terakhir sedang disembunyikan
+        if (this.SubAlias[targetSub]) { inner = targetSub; targetSub = this.SubAlias[targetSub]; }
+        this._lastSubTab[group] = targetSub;
+        const subBtn = document.getElementById('subtab-' + targetSub) || groupBtn;
+        this.switchTab(targetSub, subBtn, inner);
+    },
+    renderSubStrip(group) {
+        const cfg = this.NavGroups[group], strip = document.getElementById('subTabStrip'); if (!cfg || !strip) return;
         if (cfg.subs.length > 1) {
             strip.style.display = 'flex';
             strip.innerHTML = cfg.subs.map(s => `<button type="button" class="sub-tab-pill" id="subtab-${s.id}" onclick="App.UI.switchTab('${s.id}', this)">${s.icon} ${s.label}</button>`).join('');
         } else {
             strip.style.display = 'none'; strip.innerHTML = '';
         }
-        let targetSub = this._lastSubTab[group] || cfg.subs[0].id, inner = null;
-        if (this.SubAlias[targetSub]) { inner = targetSub; targetSub = this.SubAlias[targetSub]; }
-        this._lastSubTab[group] = targetSub;
-        const subBtn = document.getElementById('subtab-' + targetSub) || groupBtn;
-        this.switchTab(targetSub, subBtn, inner);
     },
     showModal(id) { document.getElementById(id).classList.add('show'); },
     openChangelog() {

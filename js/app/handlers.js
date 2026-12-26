@@ -539,6 +539,7 @@ App.Handlers = {
         if (msgs.length) App.UI.showToast(msgs.join('<br>'), over.length ? 'error' : 'info');
     },
     checkStartupAlerts(isRefresh) {
+        if (App.UI.isTabHidden('keuangan') || App.UI.isTabHidden('planning')) return; // Keuangan/Kelola disembunyikan: tanpa popup peringatannya
         if (!isRefresh) {
             const dismissedDate = localStorage.getItem('financeAlertDismissedDate');
             const today = new Date().toISOString().split('T')[0];

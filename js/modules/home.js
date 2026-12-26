@@ -88,6 +88,15 @@
         ${card('hm-meal', '🍽️ Makan hari ini', mealBody, `<button type="button" class="hm-link" data-fn="spin">🎲 Acak</button> ` + more('makan', 'mk-today', 'Catat'))}
         ${fun.tbCard}${fun.badgeCard}
         </div>`;
+        hideHiddenTabs(el);
+    }
+    // Tab yang disembunyikan di Pengaturan: kartu dan tombol cepatnya ikut hilang dari Beranda (data tetap ada)
+    const CARD_TAB = { 'hm-kuliah': 'kuliah', 'hm-tugas': 'daily-home', 'hm-sholat': 'sholat', 'hm-meal': 'makan', 'hm-outfit': 'lemari', 'hm-events': 'ev-hari', 'hm-fin': 'input', 'hm-jr': 'jr-today', 'hm-throw': 'jr-today' };
+    function hideHiddenTabs(el) {
+        const U = window.App && App.UI; if (!U || !U.isTabHidden) return;
+        Object.entries(CARD_TAB).forEach(([cls, tab]) => { if (U.isTabHidden(tab)) el.querySelectorAll('.' + cls).forEach(n => n.remove()); });
+        if (U.isTabHidden('makan')) el.querySelectorAll('.hm-quick [data-fn="spin"]').forEach(n => n.remove());
+        el.querySelectorAll('.hm-quick [data-go]').forEach(b => { const g = b.dataset.go, sub = b.dataset.sub; if (U.isTabHidden(sub || g) || U.isTabHidden(g)) b.remove(); });
     }
 
     AppModules.register('home', {

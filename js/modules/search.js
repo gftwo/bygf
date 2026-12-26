@@ -15,7 +15,8 @@
         const q = raw.toLowerCase().split(/\s+/).filter(Boolean); if (!q.length || raw.trim().length < 2) return [];
         const hit = (...f) => { const t = f.map(plain).join(' ').toLowerCase(); return q.every(w => t.includes(w)); };
         const G = [];
-        const add = (title, icon, items) => { if (items.length) G.push({ title, icon, items: items.slice(0, MAXPER), more: Math.max(0, items.length - MAXPER) }); };
+        const TAB_OF = { 'Transaksi': 'history', 'Tugas': 'daily-home', 'Tugas Kuliah': 'kuliah', 'Mata Kuliah': 'kuliah', 'Catatan Kuliah': 'ck-home', 'Catatan Bebas': 'nt-list', 'Jurnal': 'jr-today', 'Makan': 'makan', 'Lemari': 'lemari' };
+        const add = (title, icon, items) => { if (TAB_OF[title] && App.UI.isTabHidden(TAB_OF[title])) return; if (items.length) G.push({ title, icon, items: items.slice(0, MAXPER), more: Math.max(0, items.length - MAXPER) }); };
         const st = window.App && App.State;
         if (st) add('Transaksi', '💰', (st.transactions || []).filter(t => hit(t.keterangan, t.kategori, t.tanggal)).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)))
             .map(t => ({ t: t.keterangan || t.kategori, s: `${Mx.fmtDate(t.tanggal)} · ${t.pemasukan ? '+' : '−'}${Mx.fmtRp(t.pemasukan || t.pengeluaran)}`, go: () => nav('keuangan', 'history') })));

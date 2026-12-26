@@ -63,7 +63,7 @@
     <link rel="stylesheet" href="css/home-popups.css">
     <link rel="stylesheet" href="css/kuliah.css">
     <link rel="stylesheet" href="css/reminder.css">
-    <link rel="stylesheet" href="css/modules.css?v=13.8.0">
+    <link rel="stylesheet" href="css/modules.css?v=13.9.0">
     <link rel="stylesheet" href="css/bygf-themes.css">
     <link rel="stylesheet" href="css/bygf-shell.css">
     <link rel="stylesheet" href="css/bygf-modules.css">
@@ -691,11 +691,19 @@
                     </details>
                 </div>
 
+                <div class="form-group">
+                    <details class="st-fold st-btn st-box" id="tabVisFold">
+                        <summary><span class="font-bold">🙈 Tampilan Tab</span><small class="text-muted" id="tabVisibilityCount">semua tampil</small></summary>
+                        <p class="text-xs text-muted" style="margin-bottom:0.75rem;">Matikan saklar untuk menyembunyikan tab yang sedang tidak kamu pakai. Tab yang disembunyikan hilang dari menu, Beranda, pencarian, dan pengingatnya mati. Data tidak dihapus; nyalakan lagi kapan saja. Beranda dan Setting selalu tampil.</p>
+                        <div id="tabVisibilityList"></div>
+                    </details>
+                </div>
+
                 <div class="form-group" id="notifyCard"></div>
 
                 <div style="text-align: center; margin-top: 2rem;">
                     <button type="button" class="text-xs font-bold" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:0.5rem;" onclick="App.UI.openChangelog()">📜 Lihat Riwayat Update</button>
-                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.8.0</p>
+                    <p class="text-xs font-bold" id="appVersionFooter" style="opacity:0.5; margin-top:0.35rem;">BYgf v13.9.0</p>
                 </div>
             </div>
 

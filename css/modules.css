@@ -927,3 +927,11 @@ button:disabled, [aria-disabled="true"], select:disabled, input:disabled { curso
 .bd-hero.is-danger .bd-hero-fill { background: #ffd1c7; }
 .bd-hero-row { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .78rem; opacity: .95; }
 .bd-hero-tip { margin-top: .35rem; font-weight: 600; }
+
+/* Setting › Tampilan Tab (v13.9.0) */
+.tv-group{border:1px solid var(--border-light);border-radius:14px;padding:.15rem .85rem;margin-bottom:.55rem;background:var(--bg-body)}
+.tv-row small.tv-note{display:block;font-size:.72rem}
+.tv-subs{border-top:1px dashed var(--border-light);padding:.1rem 0 .2rem .9rem}
+.tv-subs .tv-row{padding:.3rem 0}
+.tv-subs .tv-row span{font-weight:500;font-size:.88rem}
+.tv-off{opacity:.5;cursor:not-allowed}

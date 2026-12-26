@@ -88,7 +88,7 @@
     /* ---------- pembantu data ---------- */
     function groups() {
         const admin = !!(window.App && App.State && App.State.isAdmin);   // admin hanya melihat Brankas (lihat auth.js)
-        return admin ? [VAULT] : NAV;
+        return admin ? [VAULT] : NAV.filter(n => !(window.App && App.UI && App.UI.isTabHidden && App.UI.isTabHidden(n[0])));
     }
     function activeGroup() { return (window.App && App.UI && App.UI._activeGroup) || 'home'; }
     function go(g) { if (window.App && App.UI) App.UI.switchMainGroup(g); }
